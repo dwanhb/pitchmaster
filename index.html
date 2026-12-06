@@ -811,7 +811,7 @@
       white-space: pre-wrap;
     }
 
-    /* Closing Ready Callout Banner in Stage 4 when Trust >= 80% */
+    /* Closing Ready Callout Banner in Stage 4 when Trust >= 70% */
     .closing-ready-banner {
       padding: 14px 16px;
       border-radius: var(--radius-md);
@@ -1380,7 +1380,7 @@
           <div class="closing-ready-banner" id="closingReadyBanner" style="display:none;">
             <div>
               <strong data-i18n="closingWindowTitle">Natural Closing Window Reached:</strong>
-              <span data-i18n="closingWindowDesc">You’ve built strong trust in Stage 4. Deliver a clear closing step below—or wrap up now with your earned trust score.</span>
+              <span data-i18n="closingWindowDesc">You’ve reached Stage 4 with strong trust. Deliver a clear onboarding &amp; closing invite below—or wrap up now with your earned trust score.</span>
             </div>
             <button type="button" class="btn btn-success btn-sm" id="bannerCompleteClosingBtn" data-i18n="wrapUpClosingNow">Wrap Up Closing Now</button>
           </div>
@@ -1566,13 +1566,14 @@
     (function () {
       'use strict';
 
-      const DEFAULT_PREFILLED_KEY = '';
+      const DEFAULT_PREFILLED_KEY = 'AQ.Ab8RN6Lej1G2ieNu3kI2drXM6Zy_VZiY5wD2t0IXj8EAH3CZew';
+      const CLOSING_TRUST_THRESHOLD = 70;
       const STORAGE_KEYS = {
-        BRAND_EN: 'pitchmaster_brand_en_v3',
-        BRAND_ZH: 'pitchmaster_brand_zh_v3',
-        API_KEY: 'pitchmaster_gemini_key_v3',
-        HISTORY: 'pitchmaster_history_v3',
-        LANG: 'pitchmaster_lang_v3'
+        BRAND_EN: 'pitchmaster_brand_en_v5',
+        BRAND_ZH: 'pitchmaster_brand_zh_v5',
+        API_KEY: 'pitchmaster_gemini_key_v5',
+        HISTORY: 'pitchmaster_history_v5',
+        LANG: 'pitchmaster_lang_v5'
       };
 
       const UI_STRINGS = {
@@ -1638,11 +1639,11 @@
           firstContactMeta: 'First Contact Opening',
           youSpeaker: 'You',
           closingWindowTitle: 'Natural Closing Window Reached:',
-          closingWindowDesc: 'You’ve built strong trust in Stage 4. Deliver a clear closing step below—or wrap up now with your earned trust score.',
+          closingWindowDesc: 'You’ve reached Stage 4 with strong trust. Deliver a clear onboarding & closing invite below—or wrap up now with your earned trust score.',
           wrapUpClosingNow: 'Wrap Up Closing Now',
-          promptClosing: 'Choose Your Final Closing Step:',
+          promptClosing: 'Choose Your Stage 4 Onboarding & Closing Invite:',
           promptNext: 'Choose Your Next Response:',
-          promptAdvClosing: 'Write Your Closing Step (or Click Wrap Up Closing Now):',
+          promptAdvClosing: 'Write Your Stage 4 Closing Step (or Click Wrap Up Closing Now):',
           promptAdvNext: 'Write Your Conversational Reply:',
           turnLabel: (t) => `Turn ${t}`,
           advPlaceholder: 'Type your natural conversational response here...',
@@ -1756,9 +1757,9 @@
           firstContactMeta: '初次破冰开场',
           youSpeaker: '你',
           closingWindowTitle: '已进入自然收口阶段：',
-          closingWindowDesc: '你在第四阶段已建立较高信任。请选择一个自然低压力的收口回应，或直接按当前已获信任度结算。',
+          closingWindowDesc: '你已进入第四阶段并建立了良好信任。请选择一个清晰低压力的邀约收口回应，或直接按当前信任度结算。',
           wrapUpClosingNow: '立即完成收口',
-          promptClosing: '请选择你的收口回应：',
+          promptClosing: '请选择你的第四阶段邀约与收口回应：',
           promptNext: '请选择你的下一句回应：',
           promptAdvClosing: '请输入你的收口回应（或点击“立即完成收口”）：',
           promptAdvNext: '请输入你的自然对话回应：',
@@ -2207,6 +2208,84 @@
         return chosen || fallbackText;
       }
 
+      function getUserRepeatCount(text) {
+        const s = state.session;
+        if (!s || !Array.isArray(s.usedUserTexts)) return 0;
+        const targetNorm = normalizeDialogueText(text);
+        if (!targetNorm) return 0;
+
+        const targetTokens = new Set(targetNorm.split(' ').filter((w) => w.length > 2));
+        let count = 0;
+
+        for (const prev of s.usedUserTexts) {
+          const prevNorm = normalizeDialogueText(prev);
+          if (!prevNorm) continue;
+          if (prevNorm === targetNorm) {
+            count += 1;
+            continue;
+          }
+          if (targetTokens.size >= 4) {
+            const prevTokens = new Set(prevNorm.split(' ').filter((w) => w.length > 2));
+            let overlap = 0;
+            targetTokens.forEach((tok) => {
+              if (prevTokens.has(tok)) overlap += 1;
+            });
+            const ratio = overlap / Math.min(targetTokens.size, prevTokens.size);
+            if (ratio >= 0.78) {
+              count += 1;
+            }
+          }
+        }
+        return count;
+      }
+
+      function applyRepeatPenaltyIfNeeded(text, baseDelta, baseMeta) {
+        const repeatCount = getUserRepeatCount(text);
+        if (repeatCount <= 0) {
+          return {
+            delta: baseDelta,
+            repeatCount: 0,
+            isRepeated: false
+          };
+        }
+
+        const isZH = state.lang === 'zh';
+        const penaltyDelta = clampDelta(-Math.min(12, 6 + (repeatCount - 1) * 3));
+        return {
+          delta: penaltyDelta,
+          repeatCount,
+          isRepeated: true,
+          prospectReply: pickUniqueNonRepeating(
+            isZH
+              ? [
+                  '“你刚才其实已经说过几乎一样的话了——能直接回答我刚才问的这一步具体怎么做吗？”',
+                  '“这话前面聊过一遍了，咱们能不能顺着刚才的问题往前走一步，别原地打转？”'
+                ]
+              : [
+                  `"You actually just said almost the exact same thing a moment ago—can you directly answer the specific next step I just asked about?"`,
+                  `"We already covered that line—let’s move the conversation forward on what I just asked instead of repeating the same point."`
+                ],
+            state.session.recentProspectReplies,
+            isZH
+              ? '“你刚才已经说过类似的话了，能不能直接回答我刚才问的那一步？”'
+              : `"You’ve already shared that point—can you answer the specific question I just asked?"`
+          ),
+          coachTitle: isZH ? '重复回应降低了对话自然度与信任度' : 'Repeated Response Hurt Trust & Momentum',
+          coachExplanation: isZH
+            ? `你在本局中已经说过相同或高度相似的回应（第 ${repeatCount + 1} 次）。在真实对话里重复同一句话会显得像复读机，也没有推进对方刚提出的疑问或下一步。`
+            : `You’ve already sent this exact or near-duplicate response (occurrence #${repeatCount + 1}). Repeating the same line in a live conversation sounds robotic and fails to address the prospect’s latest question or next step.`,
+          coachTip: isZH
+            ? '顺着对方最新一句话给出具体、有推进感的新回应，切勿照搬上一轮用过的话。'
+            : 'Tailor a fresh response to the prospect’s latest question rather than reusing a line you already said.',
+          strength: null,
+          improvement: isZH
+            ? '避免重复使用已说过的相似话术，针对对方最新提问给出新回应'
+            : 'Avoid repeating prior responses; address the prospect’s latest prompt with a fresh reply',
+          completesClosing: false,
+          meta: baseMeta
+        };
+      }
+
       function escapeHtml(str) {
         return String(str || '')
           .replace(/&/g, '&amp;')
@@ -2521,6 +2600,7 @@
           strengthsLogged: [],
           improvementsLogged: [],
           recentProspectReplies: [prospect.openingLine],
+          usedUserChoiceIds: new Set(),
           usedUserTexts: [],
           lastShownOptionTexts: [],
           isEvaluating: false
@@ -2533,7 +2613,7 @@
 
       function startSessionTimer() {
         stopSessionTimer();
-        state.timerInterval = setInterval(() => {
+        state.timerInterval = window.setInterval(() => {
           if (!state.session || state.activeView !== 'arena') return;
           state.session.secondsRemaining -= 1;
           state.session.secondsElapsed += 1;
@@ -2552,6 +2632,55 @@
         }
       }
 
+      function updateTrustUI() {
+        if (!state.session) return;
+        const val = state.session.trust;
+        const stg = state.session.stage;
+        const remaining = Math.max(0, 100 - val);
+
+        document.getElementById('trustPercentLabel').textContent = `${val}%`;
+        const fill = document.getElementById('trustFillBar');
+        fill.style.width = `${val}%`;
+
+        if (val >= 70) {
+          fill.style.background = 'linear-gradient(90deg, #16a34a, #22c55e)';
+        } else if (val >= 40) {
+          fill.style.background = 'linear-gradient(90deg, #2563eb, #0ea5e9)';
+        } else {
+          fill.style.background = 'linear-gradient(90deg, #dc2626, #f59e0b)';
+        }
+
+        const pb = document.getElementById('trustProgressBar');
+        pb.setAttribute('aria-valuenow', String(val));
+
+        const stageName = t('stages')[stg] || '';
+        document.getElementById('stickyStageLabel').textContent = `${t('stagePrefix')} ${stg}/4: ${stageName}`;
+
+        const canNaturalClose = stg === 4 && val >= CLOSING_TRUST_THRESHOLD;
+        document.getElementById('stickyGoalLabel').textContent = canNaturalClose
+          ? t('closingWindowOpen', val)
+          : t('neededToOnboard', remaining);
+
+        document.getElementById('completeClosingEarlyBtn').style.display = canNaturalClose ? 'inline-flex' : 'none';
+        document.getElementById('closingReadyBanner').style.display = canNaturalClose ? 'flex' : 'none';
+      }
+
+      function updateStageTrackerUI() {
+        if (!state.session) return;
+        const currentStage = state.session.stage;
+        const steps = document.querySelectorAll('#stageTrackerList .stage-step');
+        steps.forEach((el) => {
+          const stg = Number(el.getAttribute('data-stage'));
+          el.classList.remove('active', 'completed');
+          if (stg < currentStage) {
+            el.classList.add('completed');
+          } else if (stg === currentStage) {
+            el.classList.add('active');
+          }
+        });
+        updateTrustUI();
+      }
+
       function renderArenaInitial() {
         const s = state.session;
         const p = s.prospect;
@@ -2563,20 +2692,24 @@
         document.getElementById('prospectSettingText').textContent = p.location;
         document.getElementById('prospectBackgroundText').textContent = p.background;
 
-        const traitsContainer = document.getElementById('prospectTraitsContainer');
-        traitsContainer.innerHTML = '';
+        const traitsEl = document.getElementById('prospectTraitsContainer');
+        traitsEl.innerHTML = '';
         p.traits.forEach((tr) => {
           const span = document.createElement('span');
           span.className = 'badge';
           span.textContent = tr;
-          traitsContainer.appendChild(span);
+          traitsEl.appendChild(span);
         });
 
-        document.getElementById('sceneContextBanner').innerHTML =
-          t('sceneBannerHtml', p.location, p.scene, p.name, brand.companyName);
+        document.getElementById('sceneContextBanner').innerHTML = t(
+          'sceneBannerHtml',
+          p.location,
+          p.scene,
+          p.name,
+          brand.companyName
+        );
 
-        document.getElementById('arenaModeBadge').textContent =
-          state.mode === 'advanced' ? t('modeAdvancedLabel') : t('modeNoviceLabel');
+        document.getElementById('arenaModeBadge').textContent = state.mode === 'novice' ? t('modeNoviceLabel') : t('modeAdvancedLabel');
         document.getElementById('sessionTimerDisplay').textContent = formatSeconds(s.secondsRemaining);
 
         updateTrustUI();
@@ -2585,77 +2718,587 @@
         renderTurnResponseArea();
       }
 
-      function updateTrustUI() {
-        const s = state.session;
-        const pct = clampTrust(s.trust);
-        document.getElementById('trustPercentLabel').textContent = `${pct}%`;
-
-        const fill = document.getElementById('trustFillBar');
-        fill.style.width = `${pct}%`;
-        if (pct >= 75) {
-          fill.style.background = 'linear-gradient(90deg, #16a34a, #22c55e)';
-        } else if (pct >= 40) {
-          fill.style.background = 'linear-gradient(90deg, #2563eb, #0ea5e9)';
-        } else {
-          fill.style.background = 'linear-gradient(90deg, #dc2626, #f59e0b)';
-        }
-
-        const bar = document.getElementById('trustProgressBar');
-        bar.setAttribute('aria-valuenow', String(pct));
-
-        const stageName = t('stages')[s.stage] || t('stages')[1];
-        document.getElementById('stickyStageLabel').textContent = `${t('stagePrefix')} ${s.stage}/4: ${stageName}`;
-
-        const readyToClose = s.stage === 4 && pct >= 80;
-        if (readyToClose) {
-          document.getElementById('stickyGoalLabel').textContent = t('closingWindowOpen', pct);
-        } else {
-          const rem = Math.max(1, 100 - pct);
-          document.getElementById('stickyGoalLabel').textContent = t('neededToOnboard', rem);
-        }
-
-        document.getElementById('completeClosingEarlyBtn').style.display = readyToClose ? 'inline-flex' : 'none';
-        document.getElementById('closingReadyBanner').style.display = readyToClose ? 'flex' : 'none';
-      }
-
-      function updateStageTrackerUI() {
-        const currentStage = state.session.stage;
-        const steps = document.querySelectorAll('#stageTrackerList .stage-step');
-        steps.forEach((el) => {
-          const st = Number(el.getAttribute('data-stage'));
-          el.classList.remove('active', 'completed');
-          if (st < currentStage) {
-            el.classList.add('completed');
-          } else if (st === currentStage) {
-            el.classList.add('active');
-          }
-        });
-      }
-
       function renderDialogueStream() {
         const stream = document.getElementById('dialogueStream');
         stream.innerHTML = '';
 
         state.session.messages.forEach((msg) => {
-          const bubble = document.createElement('div');
-          bubble.className = `dialogue-bubble ${msg.sender === 'user' ? 'user' : 'prospect'}`;
+          const card = document.createElement('div');
+          card.className = `dialogue-bubble ${msg.sender === 'user' ? 'user' : 'prospect'}`;
 
-          const meta = document.createElement('div');
-          meta.className = 'bubble-meta';
-          meta.innerHTML = `<span>${escapeHtml(msg.speaker)}</span><span>${escapeHtml(msg.meta || '')}</span>`;
+          const metaRow = document.createElement('div');
+          metaRow.className = 'bubble-meta';
+          metaRow.innerHTML = `<span>${escapeHtml(msg.speaker)}</span><span>${escapeHtml(msg.meta || '')}</span>`;
 
-          const body = document.createElement('p');
-          body.className = 'bubble-text';
-          body.textContent = msg.text;
+          const textP = document.createElement('p');
+          textP.className = 'bubble-text';
+          textP.textContent = msg.text;
 
-          bubble.appendChild(meta);
-          bubble.appendChild(body);
-          stream.appendChild(bubble);
+          card.appendChild(metaRow);
+          card.appendChild(textP);
+          stream.appendChild(card);
         });
       }
 
+      /* =========================================================================
+         STRICT STAGE-LOCKED NOVICE OPTION POOLS + HARD ANTI-REPEAT FILTERING
+         ========================================================================= */
+      function filterUnusedDistinctOptions(pool) {
+        const s = state.session;
+        const usedIds = s.usedUserChoiceIds || new Set();
+        const usedNormSet = new Set((s.usedUserTexts || []).map(normalizeDialogueText));
+        const prevShownNormSet = new Set((s.lastShownOptionTexts || []).map(normalizeDialogueText));
+
+        let strictUnused = pool.filter((opt) => {
+          const norm = normalizeDialogueText(opt.text);
+          return !usedIds.has(opt.id) && !usedNormSet.has(norm) && !prevShownNormSet.has(norm);
+        });
+
+        if (strictUnused.length < 4) {
+          strictUnused = pool.filter((opt) => {
+            const norm = normalizeDialogueText(opt.text);
+            return !usedIds.has(opt.id) && !usedNormSet.has(norm);
+          });
+        }
+
+        if (strictUnused.length < 4) {
+          strictUnused = [...pool];
+        }
+
+        const chosen = strictUnused.slice(0, 4);
+        s.lastShownOptionTexts = chosen.map((o) => o.text);
+        return chosen;
+      }
+
+      function generateNoviceOptionsForTurn() {
+        const s = state.session;
+        const p = s.prospect;
+        const brand = getActiveBrand();
+        const isZH = state.lang === 'zh';
+
+        const mainProd = brand.products[0] || { name: isZH ? '核心单品' : 'Signature Product', price: isZH ? '¥299' : '$49', desc: '' };
+        const secondaryProd = brand.products[1] || mainProd;
+        const starterKit = brand.products[brand.products.length - 1] || mainProd;
+        const firstName = isZH ? p.name : p.name.split(' ')[0];
+
+        const ctx = {
+          s,
+          p,
+          brand,
+          firstName,
+          brandName: brand.companyName,
+          compStyle: brand.compensationStyle,
+          mainProd,
+          secondaryProd,
+          starterKit
+        };
+
+        // STRICT STAGE LOCK: Stage 4 NEVER pulls from Stage 1, 2, or 3 regardless of trust %
+        if (s.stage === 4) {
+          return isZH ? buildStage4ClosingOptionsZH(ctx) : buildStage4ClosingOptionsEN(ctx);
+        }
+
+        let pool = [];
+        if (s.stage === 1) {
+          pool = isZH ? buildStage1OptionsZH(ctx) : buildStage1OptionsEN(ctx);
+        } else if (s.stage === 2) {
+          pool = isZH ? buildStage2OptionsZH(ctx) : buildStage2OptionsEN(ctx);
+        } else {
+          pool = isZH ? buildStage3OptionsZH(ctx) : buildStage3OptionsEN(ctx);
+        }
+
+        const shuffled = [...pool].sort(() => Math.random() - 0.5);
+        return filterUnusedDistinctOptions(shuffled);
+      }
+
+      function buildStage1OptionsEN({ s, p, firstName, brandName, mainProd }) {
+        return [
+          {
+            id: 's1_genuine_curiosity',
+            text: `"Totally get that! I live just a few blocks over. Sounds like you have a full plate today—what kind of projects or routine keeps your week busiest?"`,
+            delta: +14,
+            nextStage: 2,
+            prospectReply: pickUniqueNonRepeating([
+              `"Appreciate you asking! Honestly, juggling deadlines and keeping my energy steady without burning out has been my biggest puzzle lately. What about you—what do you do?"`,
+              `"Thanks! Mostly trying to stay on top of work and personal routines without feeling stretched thin every afternoon. What kind of work are you in?"`
+            ], s.recentProspectReplies, `"Appreciate you asking! What kind of work are you in?"`),
+            coachTitle: 'Authentic First-Contact Rapport',
+            coachExplanation: `You matched ${firstName}’s energy in ${p.location} with genuine curiosity instead of pitching a stranger.`,
+            coachTip: 'Let the prospect ask what you do before introducing your business.',
+            strength: 'Built authentic first-contact rapport before mentioning products or business',
+            improvement: null
+          },
+          {
+            id: 's1_warm_venue_observation',
+            text: `"I’m local too! It’s nice having a spot like this to recharge for a few minutes. How has your week been treating you outside of the daily rush?"`,
+            delta: +11,
+            nextStage: 2,
+            prospectReply: pickUniqueNonRepeating([
+              `"Honestly, pretty hectic—trying to balance everything while still having energy at the end of the day. How about you, what keeps you busy?"`,
+              `"Can’t complain too much, just always looking for smoother ways to manage my schedule and budget. What line of work are you in?"`
+            ], s.recentProspectReplies, `"Pretty hectic lately! What line of work are you in?"`),
+            coachTitle: 'Relaxed, Low-Pressure Opening',
+            coachExplanation: `Keeping the conversation grounded in the shared setting builds comfort and invites ${firstName} to open up.`,
+            coachTip: 'Warm, unhurried small talk signals you are a normal human being, not hunting for leads.',
+            strength: 'Used shared real-world context to keep the opening natural',
+            improvement: null
+          },
+          {
+            id: 's1_shared_routine_question',
+            text: `"Same here—having a solid morning routine makes all the difference. Do you usually get a chance to unwind later in the day, or are evenings packed too?"`,
+            delta: +12,
+            nextStage: 2,
+            prospectReply: pickUniqueNonRepeating([
+              `"Evenings get pretty full too, so I’m picky about anything that adds extra stress. By the way, what kind of work do you do?"`,
+              `"Usually pretty busy until late! What about you—what keeps you occupied during the week?"`
+            ], s.recentProspectReplies, `"Evenings get full too! What kind of work do you do?"`),
+            coachTitle: 'Conversational Routine Check-In',
+            coachExplanation: `Asking about ${firstName}’s daily rhythm uncovers real lifestyle context naturally.`,
+            coachTip: 'Keep the spotlight on the prospect until they ask about your work.',
+            strength: 'Asked natural lifestyle questions without rushing to pitch',
+            improvement: null
+          },
+          {
+            id: 's1_vague_hype_tease',
+            text: `"I’m actually building an exclusive passive-income wealth movement right here in town—I’m looking for two sharp people to mentor. Keep an open mind?"`,
+            delta: -12,
+            nextStage: 1,
+            prospectReply: pickUniqueNonRepeating([
+              `"Uh, we literally just met ten seconds ago. That sounds like a scripted recruiting pitch, and I’m not really into 'wealth movement' buzzwords."`,
+              `"Whoa, slow down—I just came here for a quiet break, not a mystery recruiting spiel."`
+            ], s.recentProspectReplies, `"Whoa, slow down—we just met ten seconds ago."`),
+            coachTitle: 'Premature Hype Triggered Guardrails',
+            coachExplanation: `Dropping "passive-income movement" jargon before knowing ${firstName}’s name or needs immediately destroys trust.`,
+            coachTip: 'Never use vague "mentorship" or "passive income" teasers with a new acquaintance.',
+            strength: null,
+            improvement: 'Avoid premature recruiting hype or vague "wealth movement" teasers during first contact'
+          },
+          {
+            id: 's1_cold_product_pitch',
+            text: `"Nice to meet you! Have you heard of ${brandName}? You really need to try our ${mainProd.name} (${mainProd.price})—I can sign you up right now!"`,
+            delta: -10,
+            nextStage: 1,
+            prospectReply: pickUniqueNonRepeating([
+              `"Whoa, I don’t even know what ${brandName} is or why I’d need that. Let’s back up—I wasn’t looking to buy anything right now."`,
+              `"Hold on, you don’t know anything about me yet! Jumping straight to a price tag feels pretty pushy."`
+            ], s.recentProspectReplies, `"Hold on, jumping straight to a pitch feels pretty pushy."`),
+            coachTitle: 'Skipped Discovery & Pitched Cold',
+            coachExplanation: `Pitching ${mainProd.name} before uncovering a need makes ${firstName} feel like a walking sales target.`,
+            coachTip: 'Earn the right to share an offer by listening first.',
+            strength: null,
+            improvement: 'Uncover genuine needs before pitching specific products or prices'
+          }
+        ];
+      }
+
+      function buildStage1OptionsZH({ s, p, brandName, mainProd }) {
+        return [
+          {
+            id: 's1_zh_curiosity',
+            text: `“我也常在这一带活动！听起来你今天日程排得挺满的，平时主要是哪方面的工作或生活节奏最耗精力？”`,
+            delta: +14,
+            nextStage: 2,
+            prospectReply: pickUniqueNonRepeating([
+              `“谢谢关心！主要是工作和日常琐事连轴转，下午经常觉得精力跟不上。你呢，平时主要做什么工作？”`,
+              `“是啊，每天都在想怎么把时间和精力分配得更顺一点。你平时忙些什么项目？”`
+            ], s.recentProspectReplies, `“谢谢关心！主要是日常节奏太满。你平时主要做什么工作？”`),
+            coachTitle: '真诚破冰与高质量提问',
+            coachExplanation: `你在「${p.location}」顺着对方状态自然关心，没有急着推销，成功打开了话题。`,
+            coachTip: '等对方反问“你做什么工作”时，再坦诚自然地介绍你的事业。',
+            strength: '在初次破冰阶段先建立真诚连接，再引出业务话题',
+            improvement: null
+          },
+          {
+            id: 's1_zh_warm_venue',
+            text: `“是啊，忙里偷闲找个舒服的地方喘口气特别难得。撇开每天的忙碌，你这周整体状态怎么样？”`,
+            delta: +11,
+            nextStage: 2,
+            prospectReply: pickUniqueNonRepeating([
+              `“还算充实，就是总觉得时间不够用，花钱和选东西也越来越讲究实用。你呢，平时做什么行业？”`,
+              `“挺好的，就是偶尔想找点靠谱又不折腾的生活方式。你平时在哪边发展？”`
+            ], s.recentProspectReplies, `“还算充实，就是讲究实用不折腾。你平时做什么行业？”`),
+            coachTitle: '轻松无压的日常寒暄',
+            coachExplanation: '依托当前真实场景拉近距离，让对方感到自然、放松，没有防备心。',
+            coachTip: '保持普通朋友般的松弛感，是建立第一印象信任的关键。',
+            strength: '借助现实环境自然开场，消除了陌生推销防备感',
+            improvement: null
+          },
+          {
+            id: 's1_zh_routine_followup',
+            text: `“同感，节奏一快确实容易累。你一般晚上能有时间彻底放松一下吗，还是也经常排得很满？”`,
+            delta: +12,
+            nextStage: 2,
+            prospectReply: pickUniqueNonRepeating([
+              `“晚上也经常忙到挺晚，所以我对任何额外增加负担的事都很谨慎。对了，你平时主要做什么工作？”`,
+              `“时间确实挺碎片的。你呢，平时主要从事哪方面的工作？”`
+            ], s.recentProspectReplies, `“时间确实挺碎片的。你呢，平时主要从事哪方面的工作？”`),
+            coachTitle: '自然了解生活节奏',
+            coachExplanation: '围绕日常作息关心对方，让话题自然过渡到彼此的工作交流。',
+            coachTip: '把焦点放在对方身上，对方自然会主动问起你的职业。',
+            strength: '围绕生活节奏自然提问，不急于推销',
+            improvement: null
+          },
+          {
+            id: 's1_zh_hype',
+            text: `“其实我正在本地带一个轻资产被动收入财富项目，刚好在找两位有格局的伙伴亲自扶持，你有兴趣了解风口吗？”`,
+            delta: -12,
+            nextStage: 1,
+            prospectReply: pickUniqueNonRepeating([
+              `“呃，我们刚认识不到十秒吧？一上来就说‘被动收入风口’，听着太像套路话术了。”`,
+              `“打住打住，我就是顺路歇会儿，对这种神秘创业项目真没兴趣。”`
+            ], s.recentProspectReplies, `“我们刚认识几秒就聊‘被动收入’，听着太像套路了。”`),
+            coachTitle: '过早画大饼引发强烈防备',
+            coachExplanation: '刚见面就抛“被动收入”“风口扶持”等夸大词汇，会瞬间触发对方对传销/套路的警觉。',
+            coachTip: '初识阶段严禁使用神秘造富话术，真诚具体才有人愿意听。',
+            strength: null,
+            improvement: '避免在初次破冰时使用“被动收入”“财富风口”等夸张话术'
+          },
+          {
+            id: 's1_zh_cold_pitch',
+            text: `“你好！你听说过 ${brandName} 吗？你特别需要试试我们的 ${mainProd.name}（${mainProd.price}），我现在就能帮你下单！”`,
+            delta: -10,
+            nextStage: 1,
+            prospectReply: pickUniqueNonRepeating([
+              `“等等，我连 ${brandName} 是什么都不知道，你也不了解我的情况，一上来就报价格推销太生硬了吧。”`,
+              `“不好意思，我今天没打算买任何东西，咱们才刚打个照面呢。”`
+            ], s.recentProspectReplies, `“你还不了解我的情况就报价格推销，太生硬了。”`),
+            coachTitle: '跳过需求挖掘直接硬推产品',
+            coachExplanation: '在完全不了解对方痛点前直接报价推销，会让对方感觉自己只是被盯上的业绩目标。',
+            coachTip: '先听懂对方的真实困扰，再决定是否分享对应方案。',
+            strength: null,
+            improvement: '在未了解客户真实需求前，避免直接硬推产品和价格'
+          }
+        ];
+      }
+
+      function buildStage2OptionsEN({ s, p, firstName, brandName, compStyle, mainProd, secondaryProd }) {
+        return [
+          {
+            id: 's2_transparent_disclosure',
+            text: `"I actually work with ${brandName}—we’re a direct-sales and ${compStyle.toLowerCase()} brand focused on practical solutions like ${mainProd.name}. I share products customers reorder on their own, and anyone who wants can also earn referral commissions, though there’s zero obligation. How do you usually approach that kind of daily challenge?"`,
+            delta: +15,
+            nextStage: 3,
+            prospectReply: pickUniqueNonRepeating([
+              `"I appreciate you being upfront about how ${brandName} works instead of beating around the bush. ${p.commonObjection}"`,
+              `"Thanks for explaining it plainly right away. Still, ${p.commonObjection}"`
+            ], s.recentProspectReplies, p.commonObjection),
+            coachTitle: 'Transparent Business Model Disclosure',
+            coachExplanation: `You clearly named ${brandName}, explained the direct-sales/social-retail structure openly, and connected it back to ${firstName}’s routine.`,
+            coachTip: 'Upfront transparency disarms skepticism before the prospect ever feels misled.',
+            strength: 'Disclosed company name and direct sales structure transparently without hype',
+            improvement: null
+          },
+          {
+            id: 's2_customer_first_bridge',
+            text: `"To be completely transparent, I partner with ${brandName} in direct sales. My main focus is matching people with everyday products that genuinely fit—like ${mainProd.name}—and only sharing the partner side if someone asks. What have you tried so far for that?"`,
+            delta: +12,
+            nextStage: 3,
+            prospectReply: pickUniqueNonRepeating([
+              `"That’s refreshingly honest. Usually people hide the company name until the end. That said, ${p.commonObjection}"`,
+              `"Fair enough—I respect straight talk. Honestly though, ${p.commonObjection}"`
+            ], s.recentProspectReplies, p.commonObjection),
+            coachTitle: 'Customer-First Positioning',
+            coachExplanation: `Leading with real customer utility while openly acknowledging direct sales earned ${firstName}’s respect and opened up their real concern.`,
+            coachTip: 'When prospects voice their real objection, it means they trust you enough to be candid.',
+            strength: 'Positioned product utility ahead of recruiting while staying transparent',
+            improvement: null
+          },
+          {
+            id: 's2_plain_product_value_share',
+            text: `"I’m an independent partner with ${brandName}. We use a direct-to-customer referral model for everyday essentials like ${secondaryProd.name} (${secondaryProd.price})—no hard selling, just honest product recommendations. Out of curiosity, what matters most to you when evaluating new everyday products?"`,
+            delta: +13,
+            nextStage: 3,
+            prospectReply: pickUniqueNonRepeating([
+              `"Value for money and zero nonsense, honestly. Since you mentioned ${brandName}, ${p.commonObjection}"`,
+              `"Clear ingredients, fair pricing, and no pressure. That’s actually why ${p.commonObjection}"`
+            ], s.recentProspectReplies, p.commonObjection),
+            coachTitle: 'Clear Value Criteria Discovery',
+            coachExplanation: `You disclosed ${brandName} transparently and asked what ${firstName} values most when evaluating products.`,
+            coachTip: 'Asking about buying criteria surfaces the exact objection you need to address.',
+            strength: 'Uncovered product evaluation criteria while disclosing direct sales honestly',
+            improvement: null
+          },
+          {
+            id: 's2_evasive_name_dodge',
+            text: `"Oh, the company name isn’t really important right now—I’m partnered with a fast-growing e-commerce mentorship group. Let’s grab coffee later so I can show you a video!"`,
+            delta: -11,
+            nextStage: 2,
+            prospectReply: pickUniqueNonRepeating([
+              `"Why won’t you just say the name of the company? Whenever someone dodges a simple question like that, it raises huge red flags for me."`,
+              `"If you can’t tell me what the company actually is in one sentence, I’m probably not interested."`
+            ], s.recentProspectReplies, `"Whenever someone dodges the company name, it raises red flags."`),
+            coachTitle: 'Evasiveness Triggered Red Flags',
+            coachExplanation: `Hiding ${brandName} behind vague "e-commerce mentorship" phrasing instantly reminds ${firstName} of deceptive recruiting tactics.`,
+            coachTip: 'Always state your company and business model plainly when asked.',
+            strength: null,
+            improvement: 'Never dodge or hide your company name behind vague "e-commerce mentorship" labels'
+          },
+          {
+            id: 's2_income_brag',
+            text: `"I’m with ${brandName}, and people on my team are replacing their full-time paychecks just sharing links from their phones! You’d be crazy not to look at this."`,
+            delta: -9,
+            nextStage: 2,
+            prospectReply: pickUniqueNonRepeating([
+              `"Statements like 'replacing full-time paychecks from your phone' sound super exaggerated to me. That’s not really how real businesses work."`,
+              `"Calling someone 'crazy not to look' is a major turnoff—I prefer grounded facts over hype."`
+            ], s.recentProspectReplies, `"Exaggerated income claims are a major turnoff for me."`),
+            coachTitle: 'Exaggerated Income Claims Backfired',
+            coachExplanation: `Hyping easy paycheck replacement sounds unrealistic and pushy to ${firstName}.`,
+            coachTip: 'Stick to verifiable product value and realistic expectations.',
+            strength: null,
+            improvement: 'Avoid exaggerated income claims or high-pressure FOMO phrasing'
+          }
+        ];
+      }
+
+      function buildStage2OptionsZH({ s, p, brandName, compStyle, mainProd, secondaryProd }) {
+        return [
+          {
+            id: 's2_zh_transparent',
+            text: `“我目前在和 ${brandName} 合作，模式很透明，属于${compStyle}——平时主要分享像 ${mainProd.name} 这样复购率高的日常实用产品，喜欢分享的人也可以自主选择是否参与推荐奖励，没有任何强制要求。你平时遇到类似困扰一般怎么解决？”`,
+            delta: +15,
+            nextStage: 3,
+            prospectReply: pickUniqueNonRepeating([
+              `“谢谢你一开始就把 ${brandName} 和模式说得这么坦白，没有遮遮掩掩。不过说实话，${p.commonObjection}”`,
+              `“你这样直接说清楚反而让人放心不少。但老实讲，${p.commonObjection}”`
+            ], s.recentProspectReplies, p.commonObjection),
+            coachTitle: '坦诚披露品牌与商业模式',
+            coachExplanation: `你直接说明了 ${brandName} 的名称与合规透明的分享机制，没有绕弯子，成功赢得对方的坦诚回应。`,
+            coachTip: '主动把模式讲透明，反而能最快打消对方的猜疑。',
+            strength: '坦诚说明品牌名称与商业模式，赢得对方真实反馈',
+            improvement: null
+          },
+          {
+            id: 's2_zh_customer_first',
+            text: `“坦白讲，我在做 ${brandName} 的品牌分享，但我自己更看重产品本身好不好用——比如 ${mainProd.name} 确实解决日常问题，只有客户真正认可后才会顺带提合作。你之前试过类似的产品吗？”`,
+            delta: +12,
+            nextStage: 3,
+            prospectReply: pickUniqueNonRepeating([
+              `“这点我挺认同，很多做这行的人一开始总藏着品牌名不肯说。不过我还是有点顾虑：${p.commonObjection}”`,
+              `“先看产品实用性这个思路挺正的。只是对我来说，${p.commonObjection}”`
+            ], s.recentProspectReplies, p.commonObjection),
+            coachTitle: '产品价值优先的务实表达',
+            coachExplanation: '强调“先看产品实用、不强拉合作”让对方卸下了防备，愿意说出内心真正的顾虑。',
+            coachTip: '当对方愿意说出具体异议时，说明对话已经进入实质信任阶段。',
+            strength: '坚持产品实用优先，坦诚回应职业身份',
+            improvement: null
+          },
+          {
+            id: 's2_zh_criteria_check',
+            text: `“我是 ${brandName} 的独立品牌顾问，平时主要通过口碑分享像 ${secondaryProd.name}（${secondaryProd.price}）这样透明实用的日常好物。你平时挑选这类日常产品时，最看重哪几点？”`,
+            delta: +13,
+            nextStage: 3,
+            prospectReply: pickUniqueNonRepeating([
+              `“我最看重真实成分、合理定价和不强迫消费。说到 ${brandName}，${p.commonObjection}”`,
+              `“当然是实用不交智商税。不过说实话，${p.commonObjection}”`
+            ], s.recentProspectReplies, p.commonObjection),
+            coachTitle: '坦诚亮明身份并了解选择标准',
+            coachExplanation: '清晰说明独立顾问身份并询问对方的核心看重点，自然引导出真实顾虑。',
+            coachTip: '了解对方的评判标准，能让接下来的回应更有针对性。',
+            strength: '坦诚亮明品牌身份并了解对方的消费看重点',
+            improvement: null
+          },
+          {
+            id: 's2_zh_evasive',
+            text: `“哎呀，公司名字现在不重要，我跟着一个高速增长的新零售创业导师团队在做，改天约你喝咖啡看个内部视频你就懂了！”`,
+            delta: -11,
+            nextStage: 2,
+            prospectReply: pickUniqueNonRepeating([
+              `“连公司名字都不肯直接说？一问具体就遮遮掩掩，反而让人觉得特别不靠谱。”`,
+              `“如果一句话都说不清是什么公司、做什么产品，那我肯定不会感兴趣。”`
+            ], s.recentProspectReplies, `“连公司名字都遮遮掩掩，让人觉得很不靠谱。”`),
+            coachTitle: '回避公司名称引发严重不信任',
+            coachExplanation: '用“内部视频”“导师团队”回避品牌名称，最容易引发对方的反感与戒心。',
+            coachTip: '被问到做什么时，大方说出公司与产品，越坦荡越专业。',
+            strength: null,
+            improvement: '不要用“神秘导师团队”回避公司名称，保持信息透明'
+          },
+          {
+            id: 's2_zh_brag',
+            text: `“我在做 ${brandName}，团队里好多伙伴每天动动手指发发链接就超过主业收入了！现在不看懂真的太可惜了。”`,
+            delta: -9,
+            nextStage: 2,
+            prospectReply: pickUniqueNonRepeating([
+              `“‘动动手指就超过主业收入’听着太夸张了，脚踏实地做事哪有这么轻松的。”`,
+              `“我不喜欢被说‘不看懂就可惜’，这种制造焦虑的说法挺让人反感的。”`
+            ], s.recentProspectReplies, `“夸张的收入宣传挺让人反感的。”`),
+            coachTitle: '夸大收益宣传适得其反',
+            coachExplanation: '“动动手指轻松高收入”缺乏可信度，会让务实的潜在客户立刻产生排斥。',
+            coachTip: '用真实产品体验与合理预期沟通，切忌渲染暴富或制造焦虑。',
+            strength: null,
+            improvement: '避免夸大收入承诺或使用制造焦虑的催促话术'
+          }
+        ];
+      }
+
+      function buildStage3OptionsEN({ s, p, firstName, brandName, mainProd, secondaryProd, starterKit }) {
+        return [
+          {
+            id: 's3_empathy_policy_proof',
+            text: `"That’s a completely fair concern, ${firstName}—honestly, I looked closely at how ${brandName} operates for the exact same reason. There are zero mandatory inventory loads or forced auto-ships, and real customer satisfaction with ${mainProd.name} (${mainProd.price}) drives the business. Would it help to look at the standalone product value first?"`,
+            delta: +15,
+            nextStage: 4,
+            prospectReply: pickUniqueNonRepeating([
+              `"That helps put it in perspective. What would a no-pressure first step look like?"`,
+              `"I appreciate you addressing that directly instead of brushing it off. If someone wanted to check it out without pressure, what would a first step even look like?"`
+            ], s.recentProspectReplies, `"That helps put it in perspective. What would a no-pressure first step look like?"`),
+            coachTitle: 'Empathetic Validation + Concrete Policy Facts',
+            coachExplanation: `You validated ${firstName}’s concern without defensiveness and backed it up with specific policies and standalone product value (${mainProd.name}).`,
+            coachTip: 'Formula: Validate -> Clarify concrete policy -> Offer a low-risk check-in question.',
+            strength: 'Validated prospect objections empathetically with clear policy facts',
+            improvement: null
+          },
+          {
+            id: 's3_boundary_respect_reframe',
+            text: `"I hear you 100%, ${firstName}. Nobody wants awkward pressure with friends or wasted money. With ${brandName}, we focus on honest product fit—including ${secondaryProd.name} (${secondaryProd.price})—and clear expectations from day one. Does that align more with how you’d evaluate something?"`,
+            delta: +13,
+            nextStage: 4,
+            prospectReply: pickUniqueNonRepeating([
+              `"I can respect a straight answer like that. Suppose I’m curious—how would you keep things low-key?"`,
+              `"That actually makes a lot of sense—I haven’t heard someone break it down that plainly. What would a simple first step look like?"`
+            ], s.recentProspectReplies, `"I can respect a straight answer like that. What would a no-pressure first step look like?"`),
+            coachTitle: 'Respectful Reframing Moved Into Stage 4',
+            coachExplanation: `By honoring ${firstName}’s personal boundaries and focusing on clear expectations, you transitioned smoothly into the onboarding invite stage.`,
+            coachTip: 'Respecting boundaries turns skeptics into attentive listeners.',
+            strength: 'Respected personal boundaries and reframed objections calmly',
+            improvement: null
+          },
+          {
+            id: 's3_standalone_merit_check',
+            text: `"Totally valid question, ${firstName}. Even without any referral program, regular retail customers buy ${mainProd.name} (${mainProd.price}) simply because it solves a real daily need—and anyone can cancel or pause anytime with zero hassle. Does knowing that ease the concern?"`,
+            delta: +14,
+            nextStage: 4,
+            prospectReply: pickUniqueNonRepeating([
+              `"Yes, knowing it stands on its own without lock-in definitely helps. What would a simple, no-pressure first step look like?"`,
+              `"That’s reassuring to hear. If I wanted to take a low-key look, where do people usually start?"`
+            ], s.recentProspectReplies, `"Yes, knowing it stands on its own helps. What would a no-pressure first step look like?"`),
+            coachTitle: 'Standalone Product Merit & Easy Exit',
+            coachExplanation: `Proving standalone retail value and hassle-free flexibility directly dissolved ${firstName}’s skepticism and opened Stage 4.`,
+            coachTip: 'When a product stands on its own merit, prospects naturally ask what the first step is.',
+            strength: 'Demonstrated standalone product value and zero lock-in flexibility',
+            improvement: null
+          },
+          {
+            id: 's3_dismiss_mindset',
+            text: `"Well, most people who say that just didn’t work hard enough or had a negative mindset. Top earners in ${brandName} make six figures if they just stay coachable!"`,
+            delta: -14,
+            nextStage: 3,
+            prospectReply: pickUniqueNonRepeating([
+              `"Blaming people’s 'mindset' when they ask a practical question is exactly why I’m skeptical of this industry."`,
+              `"Wow, okay—deflecting a legitimate concern with 'you just need a better mindset' tells me everything I need to know."`
+            ], s.recentProspectReplies, `"Blaming people’s mindset when they ask a practical question is a huge red flag."`),
+            coachTitle: 'Blaming "Mindset" Destroyed Credibility',
+            coachExplanation: `Dismissing a valid financial or time concern as a "negative mindset" feels invalidating and manipulative.`,
+            coachTip: 'Never blame the prospect or former reps when handling objections.',
+            strength: null,
+            improvement: 'Never dismiss valid objections by blaming "mindset" or work ethic'
+          },
+          {
+            id: 's3_gloss_over_push_kit',
+            text: `"Don’t even worry about the details right now—just grab the ${starterKit.name} (${starterKit.price}) today and you’ll figure it all out once you’re inside!"`,
+            delta: -11,
+            nextStage: 3,
+            prospectReply: pickUniqueNonRepeating([
+              `"Telling me 'don’t worry about the details' right before asking me to spend ${starterKit.price} is the opposite of reassuring."`,
+              `"I never spend money on a starter kit without clear answers first."`
+            ], s.recentProspectReplies, `"Telling me not to worry about details before spending money is not reassuring."`),
+            coachTitle: 'Brushed Past Objection to Push a Kit',
+            coachExplanation: `Ignoring ${firstName}’s concern and pushing ${starterKit.name} (${starterKit.price}) deepens distrust.`,
+            coachTip: 'Answer the specific question clearly before inviting any purchase.',
+            strength: null,
+            improvement: 'Resolve the specific objection directly before suggesting a starter package'
+          }
+        ];
+      }
+
+      function buildStage3OptionsZH({ s, p, brandName, mainProd, secondaryProd, starterKit }) {
+        return [
+          {
+            id: 's3_zh_empathy_policy',
+            text: `“你的顾虑特别实在——说实话，我当初了解 ${brandName} 时也重点核实过这几点。这里没有强制囤货或自动扣费门槛，核心靠 ${mainProd.name}（${mainProd.price}）的真实复购口碑支撑。如果先单独看产品本身的性价比，你觉得这样判断会不会更客观？”`,
+            delta: +15,
+            nextStage: 4,
+            prospectReply: pickUniqueNonRepeating([
+              `“这样解释清楚多了。如果只是先轻松了解一下，没有压力的第一步一般是什么样的？”`,
+              `“谢谢你没有回避问题，而是把规则讲明白。那如果想先低门槛看看，第一步具体怎么做？”`
+            ], s.recentProspectReplies, `“这样解释清楚多了。没有压力的第一步一般是什么样的？”`),
+            coachTitle: '共情认可 + 透明规则回应',
+            coachExplanation: '你先肯定了对方的审慎态度，再用“无强制囤货、单品口碑支撑”正面回应异议，顺利推进到第四阶段。',
+            coachTip: '异议处理公式：认同顾虑 -> 给出具体规则事实 -> 征询下一步看法。',
+            strength: '真诚接纳异议并用透明规则 facts 化解顾虑',
+            improvement: null
+          },
+          {
+            id: 's3_zh_boundary',
+            text: `“非常理解你的感受，谁都不想让朋友觉得有压力，也不想花冤枉钱。在 ${brandName}，我们坚持先看像 ${secondaryProd.name}（${secondaryProd.price}）是否真的适合个人需求，所有规则第一天就说清。这样的方式你是不是更容易接受？”`,
+            delta: +13,
+            nextStage: 4,
+            prospectReply: pickUniqueNonRepeating([
+              `“实话实说反而让人有好感。假设我有点好奇，怎么做到保持低调、不打扰生活节奏？”`,
+              `“能把边界说得这么明白挺难得的。那一般第一步是怎么开始的？”`
+            ], s.recentProspectReplies, `“实话实说反而让人有好感。一般没有压力的第一步是怎么开始的？”`),
+            coachTitle: '尊重边界赢得深度信任',
+            coachExplanation: '你把主动权和边界感留给对方，成功把顾虑转化为对“如何轻松开始”的好奇。',
+            coachTip: '尊重边界感，往往是打动谨慎型客户的关键转折点。',
+            strength: '尊重客户人际与消费边界，温和化解顾虑',
+            improvement: null
+          },
+          {
+            id: 's3_zh_standalone_merit',
+            text: `“问得特别在理。哪怕完全不看任何推荐机制，很多普通消费者也会直接复购 ${mainProd.name}（${mainProd.price}），而且随时可以暂停或退出，没有任何捆绑负担。知道这一点会不会让你放心一些？”`,
+            delta: +14,
+            nextStage: 4,
+            prospectReply: pickUniqueNonRepeating([
+              `“没有捆绑、靠产品本身说话确实让人放心多了。那一般没有压力的第一步怎么开始？”`,
+              `“这样就透明多了。如果我只是想先低门槛了解一下，第一步是什么？”`
+            ], s.recentProspectReplies, `“没有捆绑确实让人放心多了。一般没有压力的第一步怎么开始？”`),
+            coachTitle: '单品真实价值与自由退出机制',
+            coachExplanation: '用单品独立价值和零捆绑机制打消疑虑，自然引出第四阶段的“第一步”提问。',
+            coachTip: '当客户主动问“第一步怎么做”时，即已进入无压邀约收口阶段。',
+            strength: '用单品独立价值与无捆绑规则化解了深层疑虑',
+            improvement: null
+          },
+          {
+            id: 's3_zh_mindset',
+            text: `“其实说有压力的人大多是自己不够努力或者心态太负面。在 ${brandName} 只要听话照做，做得好的年入百万都很正常！”`,
+            delta: -14,
+            nextStage: 3,
+            prospectReply: pickUniqueNonRepeating([
+              `“一遇到实际问题就扣‘心态负面’的帽子，这正是我对这类模式最反感的地方。”`,
+              `“用‘听话照做年入百万’来回避具体问题，只会让我觉得更不真实。”`
+            ], s.recentProspectReplies, `“用‘心态负面’来回避实际问题，非常让人反感。”`),
+            coachTitle: '指责“心态问题”严重破坏信任',
+            coachExplanation: '否定对方的合理担忧并反过来指责“心态”，会让对方立刻失去沟通意愿。',
+            coachTip: '永远不要通过贬低别人或吹嘘极少数高收入来回应异议。',
+            strength: null,
+            improvement: '避免用“心态负面”“不够努力”等说教话术回应客户异议'
+          },
+          {
+            id: 's3_zh_push_kit',
+            text: `“细节先不用纠结那么多，今天直接拿下 ${starterKit.name}（${starterKit.price}），进来边做边学自然就明白了！”`,
+            delta: -11,
+            nextStage: 3,
+            prospectReply: pickUniqueNonRepeating([
+              `“还没把细节讲清楚就让我先掏 ${starterKit.price}，这可一点都不让人放心。”`,
+              `“我不可能在没弄明白之前就急着花钱买礼包。”`
+            ], s.recentProspectReplies, `“细节没讲清楚就催着掏钱，反而让人更警惕。”`),
+            coachTitle: '回避疑问强推礼包',
+            coachExplanation: '在对方仍有顾虑时强推入门礼包，只会加重防备心理。',
+            coachTip: '先解答疑问，再提供低门槛的选择方案。',
+            strength: null,
+            improvement: '在未彻底打消客户顾虑前，避免强推入门礼包'
+          }
+        ];
+      }
+
+      /* =========================================================================
+         STAGE 4 DEDICATED ONBOARDING INVITE & CLOSING OPTIONS (NEVER STAGE 3)
+         ========================================================================= */
       function buildStage4ClosingOptionsEN(ctx) {
-        const { s, p, firstName, brandName, mainProd, secondaryProd, starterKit, isClosingReady } = ctx;
+        const { s, p, firstName, brandName, mainProd, secondaryProd, starterKit } = ctx;
+
+        const latestProspectMsg = [...s.messages].reverse().find((m) => m.sender === 'prospect')?.text || '';
+        const asksHowToKeepLowKey = /low-key|how would you keep/i.test(latestProspectMsg);
 
         const archetypeGracefulWrap = {
           'The Skeptical Analyst': `"That’s super clear and zero pressure, ${firstName}. Send over the product sheet for ${mainProd.name} (${mainProd.price}) and the optional ${starterKit.name} (${starterKit.price}) breakdown—I’ll review the numbers tonight and message you Thursday."`,
@@ -2665,135 +3308,116 @@
           'The Social Connector': `"You made this feel like a real conversation instead of a pitch, ${firstName}. Share that overview of ${mainProd.name} (${mainProd.price}) with me and let’s catch up casually in a couple of days!"`
         }[p.archetype] || `"That feels completely natural and low-pressure, ${firstName}. Send over the overview of ${mainProd.name} (${mainProd.price}) and let’s check in later this week!"`;
 
+        const firstStepOption = asksHowToKeepLowKey
+          ? {
+              id: 's4_lowkey_first_step',
+              text: `"To keep it genuinely low-key, ${firstName}, the first step is simply a 2-minute text summary of ${mainProd.name} (${mainProd.price})—or trying one ${mainProd.name} on its own with zero auto-ship. No group chats or pressure. Which first step feels easiest?"`,
+              delta: +15,
+              nextStage: 4,
+              completesClosing: true,
+              prospectReply: pickUniqueNonRepeating([
+                archetypeGracefulWrap,
+                `"Keeping it to a quick 2-minute summary of ${mainProd.name} (${mainProd.price}) with zero group pressure is super low-key. Text it over whenever you have a spare minute!"`
+              ], s.recentProspectReplies, archetypeGracefulWrap),
+              coachTitle: 'Direct Low-Key First Step & Clear Close',
+              coachExplanation: `You directly answered ${firstName}’s question on keeping things low-key by defining a concrete, zero-pressure first step around ${mainProd.name}.`,
+              coachTip: 'When a prospect asks how to keep things low-key, name the exact low-friction first step and let them pick.',
+              strength: 'Defined a concrete, low-key first step tailored to the prospect’s question',
+              improvement: null
+            }
+          : {
+              id: 's4_first_step_choice',
+              text: `"Super simple, ${firstName}—the first step is either trying a single ${mainProd.name} (${mainProd.price}) on its own with zero subscription, or having me text you a 2-minute overview comparing it with ${starterKit.name} (${starterKit.price}). Which first step sounds better?"`,
+              delta: +15,
+              nextStage: 4,
+              completesClosing: true,
+              prospectReply: pickUniqueNonRepeating([
+                archetypeGracefulWrap,
+                `"Starting with the 2-minute overview on ${mainProd.name} (${mainProd.price}) first—with zero auto-ship—is exactly the kind of first step I like. Text it over whenever you’re free!"`
+              ], s.recentProspectReplies, archetypeGracefulWrap),
+              coachTitle: 'Clear, Choice-Based First Step & Closing Invite',
+              coachExplanation: `You directly answered ${firstName}’s question about what a no-pressure first step looks like by offering a concrete choice between a single entry product (${mainProd.name}) and a 2-minute overview.`,
+              coachTip: 'Answering "what’s the first step?" with two low-friction options makes saying yes feel effortless.',
+              strength: 'Answered the first-step question with a clear, choice-based low-pressure invite',
+              improvement: null
+            };
+
         const pool = [
+          firstStepOption,
           {
             id: 's4_contact_channel_checkin',
-            text: `"Awesome, ${firstName}—what’s easiest for you, a quick text or email with the ${mainProd.name} (${mainProd.price}) overview? I can send it over tonight and check in Thursday only if you have questions."`,
+            text: `"To make that first step easy, ${firstName}, I can text or email you a 1-page summary of ${mainProd.name} (${mainProd.price}) tonight to read on your own time, and check in Thursday only if you want. Which channel works better for you?"`,
             delta: +14,
             nextStage: 4,
-            completesClosing: isClosingReady,
+            completesClosing: true,
             prospectReply: pickUniqueNonRepeating([
-              archetypeGracefulWrap,
-              `"A quick text tonight works best for me! Looking over ${mainProd.name} (${mainProd.price}) on my own time and chatting Thursday sounds super easy."`
+              `"A quick text tonight works best for me! Looking over ${mainProd.name} (${mainProd.price}) on my own time and chatting Thursday sounds super easy."`,
+              archetypeGracefulWrap
             ], s.recentProspectReplies, archetypeGracefulWrap),
             coachTitle: 'Permission-Based Contact & Check-In Close',
-            coachExplanation: `Confirming ${firstName}’s preferred contact channel and a low-pressure follow-up window locks in a natural next step without pushiness.`,
-            coachTip: 'A great direct sales close ends with a clear, mutually agreed micro-step.',
+            coachExplanation: `Confirming ${firstName}’s preferred contact channel and a low-pressure follow-up window locks in a concrete next step without pushiness.`,
+            coachTip: 'A strong direct sales close ends with a clear, mutually agreed micro-step.',
             strength: 'Confirmed preferred contact channel and a pressure-free follow-up day',
             improvement: null
           },
           {
-            id: 's4_product_vs_kit_choice',
-            text: `"No rush at all, ${firstName}. Would you prefer I send you a quick overview of ${mainProd.name} (${mainProd.price}) to read on your own time, or compare how ${starterKit.name} (${starterKit.price}) works when you’re ready?"`,
-            delta: +14,
-            nextStage: 4,
-            completesClosing: isClosingReady,
-            prospectReply: pickUniqueNonRepeating([
-              `"Starting with the overview of ${mainProd.name} (${mainProd.price}) first and keeping ${starterKit.name} (${starterKit.price}) as an optional comparison later is ideal. Send it over whenever you have a moment!"`,
-              archetypeGracefulWrap
-            ], s.recentProspectReplies, archetypeGracefulWrap),
-            coachTitle: 'Choice-Based Low-Pressure Onboarding Invite',
-            coachExplanation: `Giving ${firstName} a clear choice between trying ${mainProd.name} first or exploring ${starterKit.name} respects their autonomy.`,
-            coachTip: 'Let the prospect choose their starting lane.',
-            strength: 'Offered a clear, choice-based onboarding path tailored to prospect comfort',
-            improvement: null
-          },
-          {
             id: 's4_graceful_venue_wrapup',
-            text: `"I won’t keep you from the rest of your day, ${firstName}—it was genuinely great meeting you! I’ll drop you that short summary on ${mainProd.name} (${mainProd.price}) later today so you can look it over whenever you’re free."`,
+            text: `"I won’t hold you up any longer, ${firstName}—it was genuinely great meeting you! As an easy first step, I’ll send you a short note on ${mainProd.name} (${mainProd.price}) and ${secondaryProd.name} (${secondaryProd.price}) later today with zero obligation."`,
             delta: +13,
             nextStage: 4,
-            completesClosing: isClosingReady,
+            completesClosing: true,
             prospectReply: pickUniqueNonRepeating([
-              `"It was really great meeting you too, ${firstName}! Thanks for keeping things so relaxed—I’ll keep an eye out for your message on ${mainProd.name}."`,
+              `"It was really great meeting you too! Thanks for keeping things so relaxed—I’ll keep an eye out for your message on ${mainProd.name}."`,
               archetypeGracefulWrap
             ], s.recentProspectReplies, archetypeGracefulWrap),
-            coachTitle: 'Respectful Time-Boundary Close',
-            coachExplanation: `Honoring ${firstName}’s schedule while summarizing the agreed follow-up leaves a lasting positive impression.`,
-            coachTip: 'Ending a warm conversation before overstaying builds lasting credibility.',
-            strength: 'Respected the prospect’s time and wrapped up on a warm, concrete follow-up',
+            coachTitle: 'Respectful Time-Boundary Onboarding Close',
+            coachExplanation: `Honoring ${firstName}’s schedule while defining a low-obligation first step wraps up the conversation naturally.`,
+            coachTip: 'Ending a warm conversation cleanly before overstaying builds lasting credibility.',
+            strength: 'Respected the prospect’s time and wrapped up on a concrete follow-up',
             improvement: null
           },
           {
-            id: 's4_optional_support_reassurance',
-            text: `"And just so you know, ${firstName}, if you ever decide to explore ${secondaryProd.name} (${secondaryProd.price}) or ${starterKit.name} (${starterKit.price}) down the road, there are zero quotas—just simple step-by-step support if you ask for it."`,
-            delta: +12,
+            id: 's4_sample_try_first',
+            text: `"Honestly, ${firstName}, the best first step is letting the product speak for itself—try ${mainProd.name} (${mainProd.price}) as a regular customer first with a full satisfaction guarantee, and we only ever talk partner options if you love it."`,
+            delta: +14,
             nextStage: 4,
-            completesClosing: isClosingReady,
+            completesClosing: true,
             prospectReply: pickUniqueNonRepeating([
-              `"Knowing support is opt-in rather than mandatory pressure makes a big difference. Go ahead and send over the ${mainProd.name} info—I appreciate how transparent you’ve been!"`,
+              `"Starting purely as a regular customer with ${mainProd.name} (${mainProd.price}) and zero partner pressure is completely fair. Send me the link and I’ll check it out!"`,
               archetypeGracefulWrap
             ], s.recentProspectReplies, archetypeGracefulWrap),
-            coachTitle: 'Opt-In Support Reassurance',
-            coachExplanation: `Clarifying that mentorship and starter packages are strictly opt-in removes lingering hesitation.`,
-            coachTip: 'Pair product clarity with zero-obligation support.',
-            strength: 'Reassured the prospect with opt-in support and zero mandatory quotas',
+            coachTitle: 'Customer-First Trial Close',
+            coachExplanation: `Inviting ${firstName} to experience ${mainProd.name} purely as a customer removes all recruiting pressure and seals the close.`,
+            coachTip: 'Happy product users become the strongest, most authentic brand partners.',
+            strength: 'Invited a customer-first product trial with zero partner pressure',
             improvement: null
           },
           {
             id: 's4_pushy_today_only_pressure',
-            text: `"Since we’re wrapping up, ${firstName}, let’s go ahead and sign you up for the ${starterKit.name} (${starterKit.price}) right here on my phone so you don’t lose momentum!"`,
-            delta: -10,
+            text: `"Since you’re asking about the first step, ${firstName}, let’s pull up my phone and get you enrolled in the ${starterKit.name} (${starterKit.price}) right now before you walk out!"`,
+            delta: -11,
             nextStage: 4,
             completesClosing: false,
             prospectReply: pickUniqueNonRepeating([
               `"Whoa—we were having such a nice, low-pressure chat, so pulling out a signup form on the spot feels a bit rushed. Let’s stick to just sending the info first."`,
               `"I appreciate the enthusiasm, but I never sign up on the spot before reviewing details calmly at home."`
             ], s.recentProspectReplies, `"Let’s slow down—I prefer reviewing details calmly before signing up."`),
-            coachTitle: 'Last-Minute Checkout Pressure Created Friction',
-            coachExplanation: `Even after strong rapport, pushing for an immediate on-the-spot signup undermines the trust you earned.`,
-            coachTip: 'Protect the trust you built by honoring the agreed low-pressure pace.',
+            coachTitle: 'On-the-Spot Enrollment Pressure Created Friction',
+            coachExplanation: `When a prospect asks for a "no-pressure first step," pushing an immediate checkout contradicts your low-pressure promise and drops trust.`,
+            coachTip: 'Match the prospect’s desired pace: send the overview or single-item option instead of forcing immediate enrollment.',
             strength: null,
-            improvement: 'Avoid pushing an immediate on-the-spot signup after promising a low-pressure pace'
+            improvement: 'Avoid pushing an immediate on-the-spot signup when the prospect asks for a no-pressure first step'
           }
         ];
 
-        const usedNormSet = new Set((s.usedUserTexts || []).map(normalizeDialogueText));
-        const prevShownNormSet = new Set((s.lastShownOptionTexts || []).map(normalizeDialogueText));
-
-        let available = pool.filter((opt) => {
-          const norm = normalizeDialogueText(opt.text);
-          return !usedNormSet.has(norm) && !prevShownNormSet.has(norm);
-        });
-        if (available.length < 4) {
-          available = pool.filter((opt) => !usedNormSet.has(normalizeDialogueText(opt.text)));
-        }
-
-        const constructive = available.filter((o) => o.delta > 0);
-        const caution = available.filter((o) => o.delta <= 0);
-        const chosen = [];
-        while (chosen.length < 3 && constructive.length > 0) chosen.push(constructive.shift());
-        if (caution.length > 0) chosen.push(caution.shift());
-        for (const item of available) {
-          if (chosen.length >= 4) break;
-          if (!chosen.some((c) => c.id === item.id)) chosen.push(item);
-        }
-
-        let varCounter = 1;
-        while (chosen.length < 4) {
-          chosen.push({
-            id: `s4_synth_en_${s.turn}_${varCounter}`,
-            text: `"Sounds great, ${firstName}—I’ll send a short overview of ${mainProd.name} (${mainProd.price}) later today so you can review it at your own pace (${s.turn}-${varCounter})."`,
-            delta: +12,
-            nextStage: 4,
-            completesClosing: isClosingReady,
-            prospectReply: archetypeGracefulWrap,
-            coachTitle: 'Clean Low-Pressure Closing Step',
-            coachExplanation: 'You reinforced a clear, zero-pressure follow-up step that respects the prospect’s pace.',
-            coachTip: 'Keep closing steps concise and mutually agreed.',
-            strength: 'Delivered a clean, low-pressure follow-up close',
-            improvement: null
-          });
-          varCounter += 1;
-        }
-
-        const finalFour = chosen.slice(0, 4);
-        s.lastShownOptionTexts = finalFour.map((o) => o.text);
-        return finalFour;
+        return filterUnusedDistinctOptions(pool);
       }
 
       function buildStage4ClosingOptionsZH(ctx) {
-        const { s, p, brandName, mainProd, secondaryProd, starterKit, isClosingReady } = ctx;
+        const { s, p, brandName, mainProd, secondaryProd, starterKit } = ctx;
+
+        const latestProspectMsg = [...s.messages].reverse().find((m) => m.sender === 'prospect')?.text || '';
+        const asksHowToKeepLowKey = /低调|轻松|没压力|怎么开始|第一步/i.test(latestProspectMsg);
 
         const archetypeGracefulWrap = {
           '理性审慎的分析型': `“这样说得很清楚，也完全没有压力。你把 ${mainProd.name}（${mainProd.price}）的说明和 ${starterKit.name}（${starterKit.price}）的对比发我，我今晚看完细节，周四再回复你。”`,
@@ -2803,16 +3427,36 @@
           '重视人际口碑的社交达人': `“今天聊得像正常朋友一样自然，一点推销感都没有。把 ${mainProd.name}（${mainProd.price}）的简介发我，过两天我们再轻松聊聊！”`
         }[p.archetype] || `“这样完全没有压力，很自然。把 ${mainProd.name}（${mainProd.price}）的资料发我，这周晚些时候我们再聊！”`;
 
+        const firstStepOptionZH = {
+          id: 's4_zh_first_step',
+          text: asksHowToKeepLowKey
+            ? `“想保持轻松低调的话，第一步很简单：要么我发你一份两分钟看完的 ${mainProd.name}（${mainProd.price}）简介，要么你先单试一瓶 ${mainProd.name}，没有自动续订也不拉群。你觉得哪种第一步更轻松？”`
+            : `“特别简单，第一步完全看你的节奏：你可以先单试一瓶 ${mainProd.name}（${mainProd.price}），没有自动续订；或者我先发你一份两分钟看完的简介，对比一下它和 ${starterKit.name}（${starterKit.price}）的区别。你更倾向哪种？”`,
+          delta: +15,
+          nextStage: 4,
+          completesClosing: true,
+          prospectReply: pickUniqueNonRepeating([
+            archetypeGracefulWrap,
+            `“先看两分钟的 ${mainProd.name}（${mainProd.price}）简介、没有自动续订，这种第一步最轻松。你有空发我微信就行！”`
+          ], s.recentProspectReplies, archetypeGracefulWrap),
+          coachTitle: '清晰二选一第一步与无压邀约收口',
+          coachExplanation: '正面回应了对方关于“第一步/如何保持轻松”的提问，给出具体且低门槛的选择，自然推进收口。',
+          coachTip: '用具体、低门槛的“二选一”回应第一步问题，能显著提高成交与跟进同意率。',
+          strength: '给出了清晰、低门槛的二选一第一步邀约',
+          improvement: null
+        };
+
         const pool = [
+          firstStepOptionZH,
           {
             id: 's4_zh_channel',
-            text: `“好呀，那你看发微信还是发邮件方便？我今晚把 ${mainProd.name}（${mainProd.price}）的简短说明发你，周四你要是有问题随时问我，没有也完全没关系。”`,
+            text: `“为了让第一步更顺手，你看发微信还是发邮件方便？我今晚把 ${mainProd.name}（${mainProd.price}）的简短说明发你，周四你要是有问题随时问我，没有也完全没关系。”`,
             delta: +14,
             nextStage: 4,
-            completesClosing: isClosingReady,
+            completesClosing: true,
             prospectReply: pickUniqueNonRepeating([
-              archetypeGracefulWrap,
-              `“发微信最方便！我自己抽空看看 ${mainProd.name}（${mainProd.price}），周四再聊挺轻松的。”`
+              `“发微信最方便！我自己抽空看看 ${mainProd.name}（${mainProd.price}），周四再聊挺轻松的。”`,
+              archetypeGracefulWrap
             ], s.recentProspectReplies, archetypeGracefulWrap),
             coachTitle: '征求偏好渠道与低压力跟进收口',
             coachExplanation: '确认对方偏好的沟通渠道并约定宽松跟进时间，既推进了下一步，又把选择权交还给对方。',
@@ -2821,27 +3465,11 @@
             improvement: null
           },
           {
-            id: 's4_zh_choice',
-            text: `“完全不急。你是想先看一份 ${mainProd.name}（${mainProd.price}）的轻松了解资料，还是等以后有兴趣再对比 ${starterKit.name}（${starterKit.price}）？”`,
-            delta: +14,
-            nextStage: 4,
-            completesClosing: isClosingReady,
-            prospectReply: pickUniqueNonRepeating([
-              `“先看 ${mainProd.name}（${mainProd.price}）的了解资料就好，${starterKit.name}（${starterKit.price}）以后想看再说，这样最自在！”`,
-              archetypeGracefulWrap
-            ], s.recentProspectReplies, archetypeGracefulWrap),
-            coachTitle: '二选一低门槛邀约',
-            coachExplanation: '提供清晰且无压力的选项，让对方按自己的节奏做决定，信任度自然提升。',
-            coachTip: '用“二选一”代替“立刻下单”，能显著降低防备心。',
-            strength: '提供了尊重对方节奏的低门槛选择路径',
-            improvement: null
-          },
-          {
             id: 's4_zh_time_respect',
-            text: `“不耽误你接下来的安排了，今天认识你很高兴！我晚点把 ${mainProd.name}（${mainProd.price}）的精简摘要发你，你什么时候有空再看。”`,
+            text: `“不耽误你接下来的安排了，今天认识你很高兴！作为轻松的第一步，我晚点把 ${mainProd.name}（${mainProd.price}）和 ${secondaryProd.name}（${secondaryProd.price}）的精简摘要发你，没有任何负担。”`,
             delta: +13,
             nextStage: 4,
-            completesClosing: isClosingReady,
+            completesClosing: true,
             prospectReply: pickUniqueNonRepeating([
               `“今天跟你聊得也很开心！完全没有推销压力，晚点收到 ${mainProd.name} 的资料我再看。”`,
               archetypeGracefulWrap
@@ -2853,512 +3481,54 @@
             improvement: null
           },
           {
-            id: 's4_zh_no_quota',
-            text: `“另外顺便说明一下，以后不管你是想了解 ${secondaryProd.name}（${secondaryProd.price}）还是 ${starterKit.name}（${starterKit.price}），都没有强制指标，纯属你主动想了解时随时交流。”`,
-            delta: +12,
+            id: 's4_zh_customer_trial_first',
+            text: `“其实最踏实的第一步就是先当普通消费者单试一次 ${mainProd.name}（${mainProd.price}），自己用着顺心、觉得值，以后你主动问起我们再聊分享合作，完全不强求。”`,
+            delta: +14,
             nextStage: 4,
-            completesClosing: isClosingReady,
+            completesClosing: true,
             prospectReply: pickUniqueNonRepeating([
-              `“没有强制指标这点让人安心很多。那你把 ${mainProd.name} 的资料发我吧，挺欣赏你这种实在的说话方式！”`,
+              `“先当普通消费者体验 ${mainProd.name}（${mainProd.price}）、不强聊合作，这个第一步我完全认可。把链接发我吧！”`,
               archetypeGracefulWrap
             ], s.recentProspectReplies, archetypeGracefulWrap),
-            coachTitle: '强调自主选择与零强迫',
-            coachExplanation: '明确“无强制指标、纯自主了解”，进一步消除对传统强推模式的顾虑。',
-            coachTip: '把“自主权”说清楚，往往比多讲几句产品参数更有说服力。',
-            strength: '清晰说明无强制指标与自主节奏，进一步巩固信任',
+            coachTitle: '消费者体验优先的无压收口',
+            coachExplanation: '把选择权完全留给产品体验本身，彻底消除招募感，自然完成收口。',
+            coachTip: '让满意的消费者自然转化，永远比硬拉合伙人更长久。',
+            strength: '以消费者体验为先，自然完成无压邀约收口',
             improvement: null
           },
           {
             id: 's4_zh_pushy_close',
-            text: `“既然聊到这儿了，要不趁现在直接把 ${starterKit.name}（${starterKit.price}）定了，免得后面忙忘了！”`,
-            delta: -10,
+            text: `“既然你问起第一步，要不趁现在直接掏出手机把 ${starterKit.name}（${starterKit.price}）定了，免得走出去忙忘了！”`,
+            delta: -11,
             nextStage: 4,
             completesClosing: false,
             prospectReply: pickUniqueNonRepeating([
-              `“诶，刚才聊得挺轻松的，突然催着当场定下来，感觉有点急了，还是先发资料自己看看吧。”`,
+              `“诶，刚才还在说没有压力，突然催着当场定下来，感觉有点急了，还是先发资料自己看看吧。”`,
               `“我一般不会在现场没细看就急着做决定，先发资料就行。”`
             ], s.recentProspectReplies, `“还是先发资料看看吧，我习惯慢慢看清楚再决定。”`),
             coachTitle: '临门催单引发反感',
-            coachExplanation: '前面铺垫了很好的信任，最后突然催促当场下单会打破节奏，拉低信任度。',
+            coachExplanation: '对方在问轻松的第一步时突然催促当场下单，会打破节奏并拉低信任度。',
             coachTip: '收口阶段重在“确认下一步怎么跟进”，切忌突然施压成交。',
             strength: null,
             improvement: '收口时避免突然催促当场下单，保持低压力节奏'
           }
         ];
 
-        const usedNormSet = new Set((s.usedUserTexts || []).map(normalizeDialogueText));
-        const prevShownNormSet = new Set((s.lastShownOptionTexts || []).map(normalizeDialogueText));
-
-        let available = pool.filter((opt) => {
-          const norm = normalizeDialogueText(opt.text);
-          return !usedNormSet.has(norm) && !prevShownNormSet.has(norm);
-        });
-        if (available.length < 4) {
-          available = pool.filter((opt) => !usedNormSet.has(normalizeDialogueText(opt.text)));
-        }
-
-        const constructive = available.filter((o) => o.delta > 0);
-        const caution = available.filter((o) => o.delta <= 0);
-        const chosen = [];
-        while (chosen.length < 3 && constructive.length > 0) chosen.push(constructive.shift());
-        if (caution.length > 0) chosen.push(caution.shift());
-        for (const item of available) {
-          if (chosen.length >= 4) break;
-          if (!chosen.some((c) => c.id === item.id)) chosen.push(item);
-        }
-
-        let varCounter = 1;
-        while (chosen.length < 4) {
-          chosen.push({
-            id: `s4_synth_zh_${s.turn}_${varCounter}`,
-            text: `“没问题，我晚点把 ${mainProd.name}（${mainProd.price}）的简单说明发你，你按自己的时间慢慢看就行（${s.turn}-${varCounter}）。”`,
-            delta: +12,
-            nextStage: 4,
-            completesClosing: isClosingReady,
-            prospectReply: archetypeGracefulWrap,
-            coachTitle: '平稳低压力收口回应',
-            coachExplanation: '你延续了轻松、无压的跟进方式，尊重了对方的时间安排。',
-            coachTip: '保持简洁、真诚的后续约定。',
-            strength: '给出了清晰且无压力的后续沟通约定',
-            improvement: null
-          });
-          varCounter += 1;
-        }
-
-        const finalFour = chosen.slice(0, 4);
-        s.lastShownOptionTexts = finalFour.map((o) => o.text);
-        return finalFour;
-      }
-
-      function generateNoviceOptionsForTurn() {
-        const s = state.session;
-        const p = s.prospect;
-        const brand = getActiveBrand();
-        const brandName = brand.companyName;
-        const mainProd = brand.products[0] || {
-          name: state.lang === 'zh' ? '核心体验产品' : 'our flagship solution',
-          price: state.lang === 'zh' ? '¥268' : '$49',
-          desc: state.lang === 'zh' ? '日常实用体验' : 'everyday quality'
-        };
-        const secondaryProd = brand.products[1] || mainProd;
-        const starterKit = brand.products[brand.products.length - 1] || mainProd;
-        const isClosingReady = s.stage === 4 && s.trust >= 80;
-
-        if (state.lang === 'zh') {
-          if (s.stage === 4) {
-            return buildStage4ClosingOptionsZH({
-              s, p, brandName, mainProd, secondaryProd, starterKit, isClosingReady
-            });
-          }
-
-          const usedNormSet = new Set((s.usedUserTexts || []).map(normalizeDialogueText));
-          const prevShownNormSet = new Set((s.lastShownOptionTexts || []).map(normalizeDialogueText));
-
-          if (s.stage === 1) {
-            const opts1 = [
-              {
-                text: '“你好呀！我就在这附近住。听起来你这阵子挺忙的，最近这周过得还顺心吗？有没有稍微喘口气的时间？”',
-                delta: +15,
-                nextStage: 2,
-                prospectReply: pickUniqueNonRepeating([
-                  '“说实话确实挺紧凑的，平时忙完工作还要顾着各种琐事，一直在找能省点心的办法。你平时主要做什么工作？”',
-                  '“这周节奏确实挺快的，不过能像这样随便聊聊天也挺放松。你平时都在忙些什么？”'
-                ], s.recentProspectReplies, '“这周节奏挺快的，一直在找省心的办法。你平时做什么工作？”'),
-                coachTitle: '真诚破冰，先连接再聊事',
-                coachExplanation: '开场没有急着推销或报品牌，而是顺着对方的状态自然关心，顺势引出对方反问你的工作。',
-                coachTip: '第一阶段的核心是建立自然连接，让对方愿意跟你多聊两句。',
-                strength: '以真诚关心的态度完成初次破冰，未过早推销',
-                improvement: null
-              },
-              {
-                text: '“嗨，很高兴认识你！你平时是经常在这附近工作，还是就住在这周边？”',
-                delta: +11,
-                nextStage: 2,
-                prospectReply: '“两边都有一点吧，离得不远，平时经常跑动。你呢，平时主要在忙什么？”',
-                coachTitle: '轻松的生活化开场',
-                coachExplanation: '用熟悉的社区场景切入，降低了陌生人之间的防备感。',
-                coachTip: '接着可以自然说明自己的品牌与模式，同时倾听对方关注点。',
-                strength: '用自然贴近场景的问题打开了对话',
-                improvement: null
-              },
-              {
-                text: '“认识你很高兴！我看你挺有冲劲的，有没有兴趣了解我们公司在做的副业机会？我现在正在扩充团队！”',
-                delta: -12,
-                nextStage: 1,
-                prospectReply: '“呃，我们才刚打招呼呢，我今天出来可不是为了听招募或者副业推销的。”',
-                coachTitle: '初次见面过早推销引发防备',
-                coachExplanation: '刚认识就切入“招人/副业机会”，会让对方觉得你只是把人当成业绩目标。',
-                coachTip: '刚认识时先做正常交流，不要一上来就推事业或产品。',
-                strength: null,
-                improvement: '避免在初次破冰阶段过早推销事业机会或团队招募'
-              },
-              {
-                text: '“我现在跟几位神秘导师一起做个内部项目，不对外公开名字，靠一套模式就能快速翻身，加个微信我发你个私密视频。”',
-                delta: -15,
-                nextStage: 1,
-                prospectReply: '“算了吧，一听什么‘神秘导师’、‘不方便说名字’还扯高回报，我立刻就想撤了。”',
-                coachTitle: '神秘感与夸张话术严重减分',
-                coachExplanation: '遮遮掩掩、制造神秘感或夸大回报，会瞬间触发潜在客户的警惕心。',
-                coachTip: '坦诚、真实、说人话，永远比制造神秘感更赢得信任。',
-                strength: null,
-                improvement: '杜绝“神秘导师”或夸大收益等让人起疑的话术'
-              }
-            ];
-            const res1 = opts1.map((o, idx) => {
-              if (idx === 0 && (usedNormSet.has(normalizeDialogueText(o.text)) || prevShownNormSet.has(normalizeDialogueText(o.text)))) {
-                return { ...o, text: '“很高兴认识你！最近这周对你来说，哪件事最忙或者最让你觉得轻松一点？”' };
-              }
-              return o;
-            });
-            s.lastShownOptionTexts = res1.map((o) => o.text);
-            return res1;
-          }
-
-          if (s.stage === 2) {
-            const opts2 = [
-              {
-                text: `“我目前在和 ${brandName} 合作，做的是比较透明的社交零售与产品分享，比如 ${mainProd.name}（${mainProd.price}），主打 ${mainProd.desc}。大家可以单纯当用户自用，也可以按自己节奏分享。你平时在挑这类东西时最看重什么？”`,
-                delta: +15,
-                nextStage: 3,
-                prospectReply: p.commonObjection,
-                coachTitle: '坦诚说明品牌与模式，并反问需求',
-                coachExplanation: '你直接说出了品牌名与真实模式，没有遮掩，并把焦点放回对方的真实考量，引导对方说出核心顾虑。',
-                coachTip: '越坦诚说明模式，对方越愿意把真实顾虑摆在台面上，方便你逐一化解。',
-                strength: '坦诚说明品牌与合作模式，并引导挖掘对方顾虑',
-                improvement: null
-              },
-              {
-                text: `“老实说，我是 ${brandName} 的独立合作伙伴，主要分享 ${mainProd.name}（${mainProd.price}）和 ${secondaryProd.name}（${secondaryProd.price}），没有强推。你以前有接触过类似的产品吗？”`,
-                delta: +12,
-                nextStage: 3,
-                prospectReply: p.uncommonObjection,
-                coachTitle: '清晰诚恳的自我介绍',
-                coachExplanation: '明确身份和具体产品价格，语气平实，容易建立真实感。',
-                coachTip: '结合对方的顾虑给出客观事实，继续推进到第三阶段。',
-                strength: '身份与产品信息清晰透明，语气不浮夸',
-                improvement: null
-              },
-              {
-                text: `“我在 ${brandName} 冲刺高收入，拿下 ${starterKit.name}（${starterKit.price}）就能快速把主业收入翻倍，现在入局时机特别好！”`,
-                delta: -14,
-                nextStage: 2,
-                prospectReply: '“说实话，一听‘快速翻倍’、‘趁早入局’这种话，我就觉得像典型的夸大宣传，心里挺犯嘀咕的。”',
-                coachTitle: '夸大收益承诺拉低信任度',
-                coachExplanation: '把收入翻倍、快速致富挂在嘴边，会让理性或谨慎的客户产生怀疑。',
-                coachTip: '多讲产品真实价值与理性选择，少用夸张的收益承诺。',
-                strength: null,
-                improvement: '避免用夸张的收入承诺代替真实、客观的价值说明'
-              },
-              {
-                text: '“哦，我就是随便做点顾问类的事，平时帮人理理思路。你周末一般怎么安排？”',
-                delta: -6,
-                nextStage: 2,
-                prospectReply: '“做哪方面的顾问啊？说得太含糊，反而让人觉得你不想直说。”',
-                coachTitle: '回答含糊容易引起猜疑',
-                coachExplanation: '面对“做什么”时闪烁其词，会让对方觉得你在藏着掖着。',
-                coachTip: '直接、平静地说出自己做什么，反而更显坦荡。',
-                strength: null,
-                improvement: '面对工作提问时直接说明，避免含糊搪塞'
-              }
-            ];
-            const res2 = opts2.map((o, idx) => {
-              if (idx === 0 && (usedNormSet.has(normalizeDialogueText(o.text)) || prevShownNormSet.has(normalizeDialogueText(o.text)))) {
-                return { ...o, text: `“简单来说，我和 ${brandName} 一起分享 ${mainProd.name}（${mainProd.price}），主要是 ${mainProd.desc}。你平时做选择时最在意哪一点？”` };
-              }
-              return o;
-            });
-            s.lastShownOptionTexts = res2.map((o) => o.text);
-            return res2;
-          }
-
-          // Stage 3 (ZH)
-          const readyForStage4 = s.trust >= 42 || s.turn >= 3;
-          const opts3 = [
-            {
-              text: `“你这个顾虑非常实在。我当初了解 ${brandName} 时也一样在意这些点——这边没有强制囤货或硬性复购要求，核心还是靠 ${mainProd.name}（${mainProd.price}）本身的真实体验。”`,
-              delta: +15,
-              nextStage: readyForStage4 ? 4 : 3,
-              prospectReply: pickUniqueNonRepeating(
-                readyForStage4
-                  ? [
-                      '“这么直白地拆开说，听起来确实踏实一些。如果只是想轻松了解一下，一般第一步是怎么开始的？”',
-                      '“你没回避问题，这点挺实在的。要是有人想先看看情况，通常怎么接触比较没压力？”'
-                    ]
-                  : [p.uncommonObjection, p.commonObjection],
-                s.recentProspectReplies,
-                p.commonObjection
-              ),
-              coachTitle: '共情接纳 + 事实澄清',
-              coachExplanation: '先肯定对方的顾虑合理，再用没有强制囤货、看重真实体验等客观事实回应，信任度稳步上升。',
-              coachTip: readyForStage4 ? '信任度已具备进入第四阶段邀约的条件，可以给出低压力的下一步！' : '继续用真诚与事实回应顾虑，逐步推进到第四阶段。',
-              strength: '先共情理解顾虑，再用客观事实坦诚回应',
-              improvement: null
-            },
-            {
-              text: `“我完全理解，谁都不想让朋友觉得有推销压力，也不想花冤枉钱。我们分享 ${secondaryProd.name}（${secondaryProd.price}）也是看合不合适，不合适就顺其自然。”`,
-              delta: +14,
-              nextStage: readyForStage4 ? 4 : 3,
-              prospectReply: pickUniqueNonRepeating(
-                readyForStage4
-                  ? [
-                      '“‘不合适就顺其自然’这话听着挺舒服的。那你平时一般怎么聊才不会让朋友觉得有压力？”',
-                      '“态度确实挺松弛的。如果先看看资料，大概是什么形式？”'
-                    ]
-                  : [p.commonObjection, p.uncommonObjection],
-                s.recentProspectReplies,
-                p.uncommonObjection
-              ),
-              coachTitle: '守护人际边界的务实回应',
-              coachExplanation: '直击对方对“人际尴尬”和“花冤枉钱”的担忧，用顺其自然的态度化解紧张感。',
-              coachTip: '帮客户守住他们的社交边界，往往能赢得更高信任。',
-              strength: '站在对方角度化解社交压力与试错顾虑',
-              improvement: null
-            },
-            {
-              text: `“有这种想法的人多半是心态没调整好，或者不够努力。${brandName} 做的好的都是心态特别正、特别能拼的人！”`,
-              delta: -15,
-              nextStage: 3,
-              prospectReply: '“把合理的问题归结为‘心态不好’或‘不够努力’，我听着特别不舒服，咱们先打住吧。”',
-              coachTitle: '指责心态导致信任大幅下滑',
-              coachExplanation: '当潜在客户提出真实疑问时，把责任归咎于对方的“心态”或“不够努力”会立刻引发抵触。',
-              coachTip: '永远不要教育或指责客户的心态，先听懂他们的真实担忧。',
-              strength: null,
-              improvement: '切勿把客户的合理顾虑归咎为“心态问题”或“不够努力”'
-            },
-            {
-              text: '“那些细节你先别管，等以后进群跟着走自然就明白了！”',
-              delta: -8,
-              nextStage: 3,
-              prospectReply: '“细节都不说清楚就让我先跟着走，我心里没底。”',
-              coachTitle: '回避细节降低了可信度',
-              coachExplanation: '对方问到关键顾虑时用“以后自然就明白”搪塞，会让透明感打折。',
-              coachTip: '针对具体问题给具体解答，不要跳过细节。',
-              strength: null,
-              improvement: '正面回应具体细节问题，避免用“以后再说”搪塞'
-            }
-          ];
-          const res3 = opts3.map((o, idx) => {
-            if (idx === 0 && (usedNormSet.has(normalizeDialogueText(o.text)) || prevShownNormSet.has(normalizeDialogueText(o.text)))) {
-              return { ...o, text: `“你的顾虑很正常。在 ${brandName} 这边，${mainProd.name}（${mainProd.price}）讲究真实体验，没有硬性进货压力，你怎么看？”` };
-            }
-            return o;
-          });
-          s.lastShownOptionTexts = res3.map((o) => o.text);
-          return res3;
-        }
-
-        // English Stage 1-3
-        const firstName = p.name.split(' ')[0];
-        const usedNormSet = new Set((s.usedUserTexts || []).map(normalizeDialogueText));
-        const prevShownNormSet = new Set((s.lastShownOptionTexts || []).map(normalizeDialogueText));
-
-        if (s.stage === 1) {
-          const stage1Options = [
-            {
-              text: `"Nice to meet you, ${firstName}! Yeah, I live just a few minutes away. How has your week been treating you—getting a chance to catch your breath at all?"`,
-              delta: +15,
-              nextStage: 2,
-              prospectReply: pickUniqueNonRepeating([
-                `"Honestly, it’s been a whirlwind—between work and everyday errands, I’m always looking for ways to simplify my routine. What kind of work do you do?"`,
-                `"Pretty busy, to be honest! Always juggling a dozen things at once. What do you do when you’re not hanging out here?"`
-              ], s.recentProspectReplies, `"Pretty busy, to be honest! What kind of work do you do?"`),
-              coachTitle: 'Warm, Authentic First Contact',
-              coachExplanation: `You matched ${firstName}'s energy with genuine curiosity and zero pitch pressure, naturally inviting them to ask what you do.`,
-              coachTip: 'In Stage 1, listen first and earn curiosity before mentioning your company.',
-              strength: 'Built authentic rapport without premature pitching',
-              improvement: null
-            },
-            {
-              text: `"Hey ${firstName}! Good running into you. Are you usually around this area for work or community stuff?"`,
-              delta: +11,
-              nextStage: 2,
-              prospectReply: `"A bit of both, actually—I’m local and always running from one thing to the next. How about you, what keeps you busy?"`,
-              coachTitle: 'Friendly Conversational Opener',
-              coachExplanation: 'Keeping things light and local builds comfort and opens the door to a natural exchange.',
-              coachTip: 'Ask open-ended questions that uncover everyday priorities.',
-              strength: 'Opened with a natural, approachable question',
-              improvement: null
-            },
-            {
-              text: `"Great meeting you! Actually, you look super sharp—have you ever thought about building a side income stream with ${brandName}? I’m expanding my team right now!"`,
-              delta: -12,
-              nextStage: 1,
-              prospectReply: `"Whoa, hold on—we literally just said hello! I’m really not looking to be recruited while grabbing a drink."`,
-              coachTitle: 'Premature Pitch Triggered Resistance',
-              coachExplanation: 'Pitching a business opportunity before learning anything about the prospect makes the interaction feel transactional.',
-              coachTip: 'Never pitch in the opening turn. Establish rapport and uncover needs first.',
-              strength: null,
-              improvement: 'Avoid pitching your business opportunity before establishing rapport'
-            },
-            {
-              text: `"I’m actually working with some wealthy mentors on a hush-hush e-commerce project that’s retiring people in their 30s. Let me grab your number so I can send a private video."`,
-              delta: -15,
-              nextStage: 1,
-              prospectReply: `"Yeah, sorry—whenever someone talks about 'secret mentors' and refuses to name the company, my guard goes right up. I’m going to take a step back."`,
-              coachTitle: 'Vague Hype Damages Credibility',
-              coachExplanation: 'Secretive "mentor" phrasing and exaggerated claims erode trust immediately.',
-              coachTip: 'Always be authentic, grounded, and transparent about your brand and role.',
-              strength: null,
-              improvement: 'Eliminate vague "secret business" hype in favor of honesty'
-            }
-          ];
-
-          const chosen1 = stage1Options.map((o, idx) => {
-            if (idx === 0 && (usedNormSet.has(normalizeDialogueText(o.text)) || prevShownNormSet.has(normalizeDialogueText(o.text)))) {
-              return { ...o, text: `"Great catching up with you, ${firstName}! What’s been the highlight—or busiest part—of your week so far?"` };
-            }
-            return o;
-          });
-          s.lastShownOptionTexts = chosen1.map((o) => o.text);
-          return chosen1;
-        }
-
-        if (s.stage === 2) {
-          const stage2Options = [
-            {
-              text: `"I partner with ${brandName}—it’s a direct sales and social retail brand focused on ${mainProd.name} (${mainProd.price}), which helps with ${mainProd.desc}. I love that people can simply use the products or optionally share them. Out of curiosity, what matters most to you in your daily routine?"`,
-              delta: +15,
-              nextStage: 3,
-              prospectReply: p.commonObjection,
-              coachTitle: 'Transparent Disclosure & Needs Discovery',
-              coachExplanation: `You named ${brandName} openly, explained the direct sales model clearly without hype, and pivoted back to ${firstName}’s real needs.`,
-              coachTip: 'Transparency disarms skepticism and surfaces genuine objections you can address.',
-              strength: 'Disclosed the direct sales model honestly and focused on prospect needs',
-              improvement: null
-            },
-            {
-              text: `"To be super transparent, I’m an independent partner with ${brandName}. We focus on ${mainProd.name} (${mainProd.price}) and ${secondaryProd.name} (${secondaryProd.price})—no pressure, just practical solutions. Have you ever tried anything in that space before?"`,
-              delta: +12,
-              nextStage: 3,
-              prospectReply: p.uncommonObjection,
-              coachTitle: 'Clear, No-Pressure Brand Introduction',
-              coachExplanation: 'Stating your role plainly and sharing concrete product prices builds credibility.',
-              coachTip: 'Pair clear product facts with a thoughtful question.',
-              strength: 'Shared clear product pricing and an honest role description',
-              improvement: null
-            },
-            {
-              text: `"I’m building a massive residual income empire with ${brandName}! Anyone who gets in early with our ${starterKit.name} (${starterKit.price}) can practically replace their job in a few months."`,
-              delta: -14,
-              nextStage: 2,
-              prospectReply: `"Honestly, income claims like 'replace your job in a few months' sound like classic MLM hype to me. I’m pretty skeptical of pitches like that."`,
-              coachTitle: 'Unrealistic Income Hype Backfired',
-              coachExplanation: 'Exaggerated income promises trigger immediate skepticism and compliance concerns.',
-              coachTip: 'Lead with genuine product value and realistic expectations rather than income hype.',
-              strength: null,
-              improvement: 'Replace exaggerated income claims with realistic product and business value'
-            },
-            {
-              text: `"Oh, I just do a little consulting on the side. Mostly I just love helping people reach their goals! What about you, any fun weekend plans?"`,
-              delta: -6,
-              nextStage: 2,
-              prospectReply: `"Consulting in what, though? Being vague makes it sound like you don’t want to say what it really is."`,
-              coachTitle: 'Dodging the Question Creates Suspicion',
-              coachExplanation: 'Deflecting when asked what you do undermines trust.',
-              coachTip: 'Name your company and role clearly and matter-of-factly.',
-              strength: null,
-              improvement: 'Answer direct questions about your work clearly instead of deflecting'
-            }
-          ];
-
-          const chosen2 = stage2Options.map((o, idx) => {
-            if (idx === 0 && (usedNormSet.has(normalizeDialogueText(o.text)) || prevShownNormSet.has(normalizeDialogueText(o.text)))) {
-              return { ...o, text: `"To keep it straightforward, ${firstName}, I work with ${brandName}—a direct sales brand centered on ${mainProd.name} (${mainProd.price}) for ${mainProd.desc}. What’s most important to you when you look at something new?"` };
-            }
-            return o;
-          });
-          s.lastShownOptionTexts = chosen2.map((o) => o.text);
-          return chosen2;
-        }
-
-        const readyForStage4 = s.trust >= 42 || s.turn >= 3;
-        const stage3Options = [
-          {
-            text: `"That’s a completely fair concern, ${firstName}—honestly, I looked closely at how ${brandName} operates for the same reason. There are zero mandatory inventory loads or forced auto-ships, and real customer satisfaction with ${mainProd.name} (${mainProd.price}) drives the business."`,
-            delta: +15,
-            nextStage: readyForStage4 ? 4 : 3,
-            prospectReply: pickUniqueNonRepeating(
-              readyForStage4
-                ? [
-                    `"That actually makes a lot of sense—I haven’t heard someone break it down that plainly. If someone wanted to check it out without pressure, what would a first step even look like?"`,
-                    `"Fair point. I like that you didn’t get defensive or dodge the question. What does starting look like if someone just wants to test the waters?"`
-                  ]
-                : [p.uncommonObjection, p.commonObjection],
-              s.recentProspectReplies,
-              p.commonObjection
-            ),
-            coachTitle: 'Empathetic Validation & Factual Clarity',
-            coachExplanation: `You validated ${firstName}'s concern without arguing and gave concrete facts about ${brandName}.`,
-            coachTip: readyForStage4
-              ? 'You’ve earned the right to propose a low-pressure next step in Stage 4!'
-              : 'Continue answering concerns directly to advance into Stage 4.',
-            strength: 'Handled direct sales objection with empathy and factual transparency',
-            improvement: null
-          },
-          {
-            text: `"I hear you 100%, ${firstName}. Nobody wants awkward pressure with friends or wasted money. With ${brandName}, we focus on honest product fit—including ${secondaryProd.name} (${secondaryProd.price})—and clear expectations from day one."`,
-            delta: +14,
-            nextStage: readyForStage4 ? 4 : 3,
-            prospectReply: pickUniqueNonRepeating(
-              readyForStage4
-                ? [
-                    `"I can respect a straight answer like that. Suppose I’m curious—how would you keep things low-key?"`,
-                    `"That helps put it in perspective. What would a no-pressure first step look like?"`
-                  ]
-                : [p.commonObjection, p.uncommonObjection],
-              s.recentProspectReplies,
-              p.uncommonObjection
-            ),
-            coachTitle: 'Relationship-Safe Reframe',
-            coachExplanation: 'Addressing social comfort and clear expectations directly reduces perceived risk.',
-            coachTip: 'Keep the tone collaborative and let the prospect decide their pace.',
-            strength: 'Reframed social-pressure fears around genuine customer fit',
-            improvement: null
-          },
-          {
-            text: `"Well, most people who say that just didn’t work hard enough or had a negative mindset. Top earners in ${brandName} make six figures if they just stay coachable!"`,
-            delta: -15,
-            nextStage: 3,
-            prospectReply: `"Dismissing real questions as a 'bad mindset' is a big turnoff for me. Let’s pause there—that doesn’t sit right with me."`,
-            coachTitle: 'Defensive Mindset-Shaming Lost Trust',
-            coachExplanation: 'Blaming a prospect’s mindset when they raise fair questions damages trust immediately.',
-            coachTip: 'Never blame the prospect. Acknowledge their question and answer honestly.',
-            strength: null,
-            improvement: 'Never dismiss valid objections as a "negative mindset"'
-          },
-          {
-            text: `"Don’t even worry about the details right now—once you get plugged into the team, all of that clicks into place automatically!"`,
-            delta: -8,
-            nextStage: 3,
-            prospectReply: `"I’m not comfortable brushing past the details—I’d rather have straight answers before deciding anything."`,
-            coachTitle: 'Gloss-Over Avoided the Core Concern',
-            coachExplanation: 'Skipping over specific questions makes the offer feel opaque.',
-            coachTip: 'Answer questions directly before suggesting any next step.',
-            strength: null,
-            improvement: 'Address specific questions directly instead of brushing them aside'
-          }
-        ];
-
-        const chosen3 = stage3Options.map((o, idx) => {
-          if (idx === 0 && (usedNormSet.has(normalizeDialogueText(o.text)) || prevShownNormSet.has(normalizeDialogueText(o.text)))) {
-            return { ...o, text: `"Totally fair to ask, ${firstName}. With ${brandName}, there’s no forced buying or pressure on friends—${mainProd.name} (${mainProd.price}) stands on its own. How does that sound to you?"` };
-          }
-          return o;
-        });
-        s.lastShownOptionTexts = chosen3.map((o) => o.text);
-        return chosen3;
+        return filterUnusedDistinctOptions(pool);
       }
 
       function renderTurnResponseArea() {
         const s = state.session;
+        if (!s) return;
+
         document.getElementById('turnCounterBadge').textContent = t('turnLabel', s.turn);
 
         const noviceContainer = document.getElementById('noviceChoicesContainer');
         const advContainer = document.getElementById('advancedComposerContainer');
+        const heading = document.getElementById('responsePromptHeading');
 
         if (state.mode === 'novice') {
-          document.getElementById('responsePromptHeading').textContent =
-            s.stage === 4 && s.trust >= 80 ? t('promptClosing') : t('promptNext');
+          heading.textContent = s.stage === 4 ? t('promptClosing') : t('promptNext');
           noviceContainer.style.display = 'flex';
           advContainer.style.display = 'none';
           noviceContainer.innerHTML = '';
@@ -3378,8 +3548,7 @@
             noviceContainer.appendChild(btn);
           });
         } else {
-          document.getElementById('responsePromptHeading').textContent =
-            s.stage === 4 && s.trust >= 80 ? t('promptAdvClosing') : t('promptAdvNext');
+          heading.textContent = s.stage === 4 ? t('promptAdvClosing') : t('promptAdvNext');
           noviceContainer.style.display = 'none';
           advContainer.style.display = 'flex';
           const input = document.getElementById('advancedReplyInput');
@@ -3395,23 +3564,34 @@
         const s = state.session;
         if (!s || state.activeView !== 'arena') return;
 
-        const appliedDelta = clampDelta(opt.delta);
+        const baseMeta = `${state.lang === 'zh' ? '信任度' : 'Trust'} ${clampDelta(opt.delta) >= 0 ? '+' : ''}${clampDelta(opt.delta)}%`;
+        const repeatCheck = applyRepeatPenaltyIfNeeded(opt.text, clampDelta(opt.delta), baseMeta);
+        const appliedDelta = repeatCheck.delta;
+        const effectiveProspectReply = repeatCheck.isRepeated ? repeatCheck.prospectReply : opt.prospectReply;
+        const effectiveCompletesClosing = repeatCheck.isRepeated ? false : Boolean(opt.completesClosing);
+
         s.turn += 1;
         s.trust = clampTrust(s.trust + appliedDelta);
 
+        if (opt.id) {
+          s.usedUserChoiceIds.add(opt.id);
+        }
         if (typeof opt.text === 'string' && opt.text.trim()) {
           s.usedUserTexts.push(opt.text.trim());
         }
 
-        if (opt.nextStage && opt.nextStage > s.stage) {
+        if (!repeatCheck.isRepeated && opt.nextStage && opt.nextStage > s.stage) {
           s.stage = opt.nextStage;
         }
 
-        if (opt.strength && !s.strengthsLogged.includes(opt.strength)) {
-          s.strengthsLogged.push(opt.strength);
+        const strengthToLog = repeatCheck.isRepeated ? null : opt.strength;
+        const improvementToLog = repeatCheck.isRepeated ? repeatCheck.improvement : opt.improvement;
+
+        if (strengthToLog && !s.strengthsLogged.includes(strengthToLog)) {
+          s.strengthsLogged.push(strengthToLog);
         }
-        if (opt.improvement && !s.improvementsLogged.includes(opt.improvement)) {
-          s.improvementsLogged.push(opt.improvement);
+        if (improvementToLog && !s.improvementsLogged.includes(improvementToLog)) {
+          s.improvementsLogged.push(improvementToLog);
         }
 
         s.messages.push({
@@ -3424,7 +3604,7 @@
         s.messages.push({
           sender: 'prospect',
           speaker: `${s.prospect.name} (${s.prospect.archetype})`,
-          text: opt.prospectReply,
+          text: effectiveProspectReply,
           meta: `${t('stagePrefix')} ${s.stage}: ${t('stages')[s.stage]}`
         });
 
@@ -3434,15 +3614,15 @@
 
         showCoachModal({
           delta: appliedDelta,
-          title: opt.coachTitle,
-          explanation: opt.coachExplanation,
-          tip: opt.coachTip,
+          title: repeatCheck.isRepeated ? repeatCheck.coachTitle : opt.coachTitle,
+          explanation: repeatCheck.isRepeated ? repeatCheck.coachExplanation : opt.coachExplanation,
+          tip: repeatCheck.isRepeated ? repeatCheck.coachTip : opt.coachTip,
           onContinue: () => {
             if (s.trust >= 100) {
               concludeSession('onboarded');
             } else if (s.trust <= 0) {
               concludeSession('lost');
-            } else if (opt.completesClosing && s.stage === 4 && s.trust >= 80 && appliedDelta > 0) {
+            } else if (effectiveCompletesClosing && s.stage === 4 && s.trust >= CLOSING_TRUST_THRESHOLD && appliedDelta > 0) {
               concludeSession('closing_complete');
             } else {
               renderTurnResponseArea();
@@ -3451,19 +3631,9 @@
         });
       }
 
-      function showCoachModal({ delta, title, explanation, tip, onContinue }) {
-        const badge = document.getElementById('coachDeltaBadge');
-        badge.textContent = t('trustBadgeText', delta);
-        badge.className = `badge ${delta > 0 ? 'badge-success' : (delta < 0 ? 'badge-danger' : 'badge-warning')}`;
-
-        document.getElementById('coachHeadline').textContent = title;
-        document.getElementById('coachExplanationText').textContent = explanation;
-        document.getElementById('coachTipText').textContent = tip;
-
-        state.pendingCoachCallback = onContinue;
-        openModal('coachModal');
-      }
-
+      /* =========================================================================
+         ADVANCED AI MODE (GEMINI 2.5 FLASH + 12S TIMEOUT + HEURISTIC FALLBACK)
+         ========================================================================= */
       async function handleAdvancedReplySubmit() {
         const s = state.session;
         if (!s || s.isEvaluating) return;
@@ -3480,36 +3650,41 @@
         s.isEvaluating = true;
         inputEl.disabled = true;
         submitBtn.disabled = true;
-        submitBtn.innerHTML = `<span class="spinner"></span><span>${escapeHtml(t('evaluatingBtn'))}</span>`;
+        submitBtn.innerHTML = `<span class="spinner"></span> ${escapeHtml(t('evaluatingBtn'))}`;
 
         let evalResult = null;
         if (state.geminiApiKey && state.geminiApiKey.trim().length > 0) {
-          try {
-            evalResult = await evaluateWithGeminiAPI(userText);
-          } catch (err) {
-            console.warn('Gemini evaluation fallback triggered:', err.message);
-            evalResult = evaluateWithLocalHeuristic(userText, true);
-          }
-        } else {
-          evalResult = evaluateWithLocalHeuristic(userText, false);
+          evalResult = await evaluateWithGeminiAPI(userText);
+        }
+        if (!evalResult) {
+          evalResult = evaluateWithLocalHeuristic(userText);
         }
 
         s.isEvaluating = false;
-        const appliedDelta = clampDelta(evalResult.trustDelta);
+        const repeatCheck = applyRepeatPenaltyIfNeeded(userText, clampDelta(evalResult.trustDelta), '');
+        const appliedDelta = repeatCheck.delta;
+        const effectiveProspectReply = repeatCheck.isRepeated ? repeatCheck.prospectReply : evalResult.prospectReply;
+        const effectiveCompletesClosing = repeatCheck.isRepeated ? false : Boolean(evalResult.closingComplete);
+
         s.turn += 1;
         s.trust = clampTrust(s.trust + appliedDelta);
         s.usedUserTexts.push(userText);
 
-        const proposedStage = Math.max(1, Math.min(4, Number(evalResult.nextStage) || s.stage));
+        const proposedStage = repeatCheck.isRepeated
+          ? s.stage
+          : Math.max(1, Math.min(4, Number(evalResult.nextStage) || s.stage));
         if (proposedStage >= s.stage) {
           s.stage = proposedStage;
         }
 
-        if (evalResult.strength && !s.strengthsLogged.includes(evalResult.strength)) {
-          s.strengthsLogged.push(evalResult.strength);
+        const strengthToLog = repeatCheck.isRepeated ? null : evalResult.strength;
+        const improvementToLog = repeatCheck.isRepeated ? repeatCheck.improvement : evalResult.improvement;
+
+        if (strengthToLog && !s.strengthsLogged.includes(strengthToLog)) {
+          s.strengthsLogged.push(strengthToLog);
         }
-        if (evalResult.improvement && !s.improvementsLogged.includes(evalResult.improvement)) {
-          s.improvementsLogged.push(evalResult.improvement);
+        if (improvementToLog && !s.improvementsLogged.includes(improvementToLog)) {
+          s.improvementsLogged.push(improvementToLog);
         }
 
         s.messages.push({
@@ -3522,7 +3697,7 @@
         s.messages.push({
           sender: 'prospect',
           speaker: `${s.prospect.name} (${s.prospect.archetype})`,
-          text: evalResult.prospectReply,
+          text: effectiveProspectReply,
           meta: `${t('stagePrefix')} ${s.stage}: ${t('stages')[s.stage]}`
         });
 
@@ -3532,15 +3707,15 @@
 
         showCoachModal({
           delta: appliedDelta,
-          title: evalResult.coachTitle,
-          explanation: evalResult.coachCritique,
-          tip: evalResult.coachTip,
+          title: repeatCheck.isRepeated ? repeatCheck.coachTitle : evalResult.coachTitle,
+          explanation: repeatCheck.isRepeated ? repeatCheck.coachExplanation : evalResult.coachCritique,
+          tip: repeatCheck.isRepeated ? repeatCheck.coachTip : evalResult.coachTip,
           onContinue: () => {
             if (s.trust >= 100) {
               concludeSession('onboarded');
             } else if (s.trust <= 0) {
               concludeSession('lost');
-            } else if (evalResult.closingComplete && s.stage === 4 && s.trust >= 80 && appliedDelta > 0) {
+            } else if (effectiveCompletesClosing && s.stage === 4 && s.trust >= CLOSING_TRUST_THRESHOLD && appliedDelta > 0) {
               concludeSession('closing_complete');
             } else {
               renderTurnResponseArea();
@@ -3552,31 +3727,52 @@
       async function evaluateWithGeminiAPI(userText) {
         const s = state.session;
         const p = s.prospect;
-        const b = getActiveBrand();
-        const productsSummary = b.products.map((item) => `${item.name} (${item.price}): ${item.desc}`).join('; ');
-        const recentHistory = s.messages.slice(-6).map((m) => `${m.speaker}: ${m.text}`).join('\n');
-        const langInstruction = state.lang === 'zh'
-          ? 'Respond in natural Simplified Chinese (简体中文) for prospectReply, coachTitle, coachCritique, coachTip, strength, and improvement.'
-          : 'Respond in natural English for prospectReply, coachTitle, coachCritique, coachTip, strength, and improvement.';
+        const brand = getActiveBrand();
+        const isZH = state.lang === 'zh';
 
-        const systemPrompt = `You are a Direct Sales & Network Marketing Training Evaluator. ${langInstruction}
-Prospect: ${p.name} (${p.archetype}), Setting: ${p.location}, Background: ${p.background}, Traits: ${p.traits.join(', ')}.
-Common Objection: ${p.commonObjection}
-Uncommon Objection: ${p.uncommonObjection}
-Trainee Brand: ${b.companyName}, Model: ${b.compensationStyle}, Mission: ${b.mission}, Products: ${productsSummary}.
-Current Stage (1-4): ${s.stage} (${t('stages')[s.stage]}), Current Trust: ${s.trust}%, Turn: ${s.turn}.
+        const productSummary = brand.products
+          .map((pr) => `${pr.name} (${pr.price}): ${pr.desc}`)
+          .join('; ');
 
-Evaluate the trainee's latest message on rapport, transparency, objection handling, and non-pushy closing.
+        const recentTranscript = s.messages
+          .slice(-6)
+          .map((m) => `${m.speaker}: ${m.text}`)
+          .join('\n');
+
+        const priorUserReplies = (s.usedUserTexts || []).slice(-5).join(' | ');
+
+        const systemInstruction = isZH
+          ? `你正在运行 PitchMaster AI 的实战评估。
+潜在客户姓名：${p.name}，类型：${p.archetype}，初次相遇场景：${p.location}。
+背景：${p.background}。性格：${p.traits.join('、')}。
+品牌：${brand.companyName}，模式：${brand.compensationStyle}，产品：${productSummary}。
+当前阶段（1=初次破冰与建立连接，2=需求挖掘与事业坦诚说明，3=异议化解，4=无压邀约与自然收口）：${s.stage}，当前信任度：${s.trust}%。
+历史用户说过的话：${priorUserReplies || '无'}。
+规则：
+1. 若用户重复或高度相似地复述之前说过的话，必须给予负分（trustDelta 在 -8 到 -12 之间）并指出重复问题。
+2. trustDelta 严格限制在 -15 到 +15 之间。
+3. 若处于第 4 阶段、trustDelta > 0 且用户给出了清晰低压力的跟进/收口邀约，请将 closingComplete 设为 true。
+4. 所有输出字段（prospectReply, coachTitle, coachCritique, coachTip, strength, improvement）必须使用简体中文。
+仅返回有效 JSON，包含字段：
+{"trustDelta": number, "nextStage": 1|2|3|4, "closingComplete": boolean, "prospectReply": string, "coachTitle": string, "coachCritique": string, "coachTip": string, "strength": string|null, "improvement": string|null}`
+          : `You are evaluating a direct sales & network marketing first-contact training simulation.
+Prospect: ${p.name} (${p.archetype}) in ${p.location}. Background: ${p.background}. Traits: ${p.traits.join(', ')}.
+Brand: ${brand.companyName} | Model: ${brand.compensationStyle} | Products: ${productSummary}.
+Current stage (1=First Contact & Rapport, 2=Needs & Business Reveal, 3=Objection Handling, 4=Onboarding Invite): ${s.stage} | Current trust: ${s.trust}%.
+Prior user lines in this session: ${priorUserReplies || 'None'}.
 Rules:
-1. trustDelta MUST be an integer between -15 and 15.
-2. Premature pitching in Stage 1 or vague "secret mentor" hype loses trust (-8 to -15).
-3. Genuine curiosity, clear direct sales disclosure, empathetic objection reframing, and low-pressure next steps gain trust (+8 to +15).
-4. Set closingComplete to true ONLY if in Stage 4 with strong rapport and the trainee delivered a natural, mutually agreed closing/follow-up step.
-5. Respond ONLY with valid JSON matching:
-{"prospectReply":"string","trustDelta":number,"nextStage":number,"closingComplete":boolean,"coachTitle":"string","coachCritique":"string","coachTip":"string","strength":"string or null","improvement":"string or null"}`;
+1. Penalize repeated or near-duplicate responses (-8 to -12 trustDelta) and note that repeating prior talking points stalls momentum.
+2. Clamp trustDelta strictly between -15 and +15.
+3. If in Stage 4 with positive trustDelta and a clear low-pressure closing/follow-up step, set closingComplete to true.
+Return ONLY valid JSON with keys:
+{"trustDelta": number, "nextStage": 1|2|3|4, "closingComplete": boolean, "prospectReply": string, "coachTitle": string, "coachCritique": string, "coachTip": string, "strength": string|null, "improvement": string|null}`;
+
+        const userPrompt = isZH
+          ? `最近对话：\n${recentTranscript}\n\n学员最新回应：\n"${userText}"`
+          : `Recent transcript:\n${recentTranscript}\n\nTrainee reply:\n"${userText}"`;
 
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 12000);
+        const timeoutId = window.setTimeout(() => controller.abort(), 12000);
 
         try {
           const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiApiKey.trim())}`;
@@ -3585,355 +3781,271 @@ Rules:
             headers: { 'Content-Type': 'application/json' },
             signal: controller.signal,
             body: JSON.stringify({
-              contents: [
-                {
-                  role: 'user',
-                  parts: [
-                    {
-                      text: `${systemPrompt}\n\nRecent Dialogue:\n${recentHistory}\n\nTrainee's Latest Message:\n"${userText}"`
-                    }
-                  ]
-                }
-              ],
+              systemInstruction: { parts: [{ text: systemInstruction }] },
+              contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
               generationConfig: {
-                temperature: 0.7,
-                responseMimeType: 'application/json'
+                responseMimeType: 'application/json',
+                temperature: 0.65
               }
             })
           });
 
-          clearTimeout(timeoutId);
-          if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-          }
+          window.clearTimeout(timeoutId);
+          if (!response.ok) return null;
 
           const data = await response.json();
-          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-          const parsed = JSON.parse(cleaned);
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) return null;
 
-          if (!parsed || typeof parsed.prospectReply !== 'string') {
-            throw new Error('Malformed JSON payload');
-          }
+          const cleaned = rawText.replace(/```json|```/gi, '').trim();
+          const parsed = JSON.parse(cleaned);
+          if (typeof parsed.trustDelta !== 'number' || !parsed.prospectReply) return null;
 
           return {
-            prospectReply: parsed.prospectReply,
             trustDelta: clampDelta(parsed.trustDelta),
             nextStage: Math.max(s.stage, Math.min(4, Number(parsed.nextStage) || s.stage)),
             closingComplete: Boolean(parsed.closingComplete),
-            coachTitle: parsed.coachTitle || (state.lang === 'zh' ? 'AI 教练评估' : 'AI Coaching Evaluation'),
-            coachCritique: parsed.coachCritique || (state.lang === 'zh' ? '已从连接感、坦诚度与节奏进行评估。' : 'Evaluated on rapport, clarity, and non-pushy pacing.'),
-            coachTip: parsed.coachTip || (state.lang === 'zh' ? '保持真诚倾听，顺应对方节奏。' : 'Keep listening actively and matching the prospect’s comfort level.'),
-            strength: parsed.strength || null,
-            improvement: parsed.improvement || null
+            prospectReply: String(parsed.prospectReply),
+            coachTitle: String(parsed.coachTitle || (isZH ? 'AI 销售教练点评' : 'AI Sales Coach Evaluation')),
+            coachCritique: String(parsed.coachCritique || ''),
+            coachTip: String(parsed.coachTip || ''),
+            strength: parsed.strength ? String(parsed.strength) : null,
+            improvement: parsed.improvement ? String(parsed.improvement) : null
           };
-        } finally {
-          clearTimeout(timeoutId);
+        } catch (err) {
+          window.clearTimeout(timeoutId);
+          return null;
         }
       }
 
-      function evaluateWithLocalHeuristic(userText, wasApiFallback) {
+      function evaluateWithLocalHeuristic(userText) {
         const s = state.session;
         const p = s.prospect;
-        const b = getActiveBrand();
-        const lower = userText.toLowerCase();
+        const brand = getActiveBrand();
         const isZH = state.lang === 'zh';
-        const mainProd = b.products[0] || {
-          name: isZH ? '核心产品' : 'our core product',
-          price: isZH ? '¥268' : '$49'
-        };
+        const mainProd = brand.products[0] || { name: isZH ? '核心单品' : 'Signature Product', price: isZH ? '¥299' : '$49' };
+        const firstName = isZH ? p.name : p.name.split(' ')[0];
+        const lower = userText.toLowerCase();
 
-        const hasQuestion = userText.includes('?') || userText.includes('？');
-        const mentionsBrand = lower.includes(b.companyName.toLowerCase());
-        const mentionsTransparency = /(direct sales|network marketing|social retail|no pressure|no quota|optional|transparent|honest|fair concern|hear you|makes sense|直销|社交|透明|坦诚|没压力|不强迫|无指标|自愿|理解你|顾虑)/.test(lower);
-        const mentionsHype = /(secret|wealthy mentor|retire|get rich|passive income|six figure|guaranteed|sign up right now|lock in today|神秘|导师|暴富|翻身|保证赚|立刻下单|马上加入)/.test(lower);
-        const mentionsFollowUp = /(send|overview|info|summary|text|email|check in|thursday|week|your own time|when you're ready|no rush|step by step|发你|资料|介绍|微信|邮件|回访|周四|有空|不急|慢慢看)/.test(lower);
+        // Check repetition penalty first
+        const repeatCount = getUserRepeatCount(userText);
+        if (repeatCount > 0) {
+          const rep = applyRepeatPenaltyIfNeeded(userText, -10, '');
+          return {
+            trustDelta: rep.delta,
+            nextStage: s.stage,
+            closingComplete: false,
+            prospectReply: rep.prospectReply,
+            coachTitle: rep.coachTitle,
+            coachCritique: rep.coachExplanation,
+            coachTip: rep.coachTip,
+            strength: null,
+            improvement: rep.improvement
+          };
+        }
+
+        const hasQuestion = /[?？]/.test(userText);
+        const hasEmpathy = /(understand|hear you|makes sense|fair|appreciate|totally get|no pressure|zero pressure|no obligation|at your own pace|理解|明白|有道理|没关系|不强迫|没有压力|按你的节奏|尊重)/i.test(lower);
+        const mentionsBrand = lower.includes(brand.companyName.toLowerCase()) || /(direct sales|social retail|referral|transparent|no inventory|no auto-ship|直销|社交零售|分享|透明|不囤货|没有强制)/i.test(lower);
+        const hasHypeOrPushy = /(passive income|six figures|easy money|sign up right now|today only|get rich|mindset|被动收入|年入百万|躺赚|马上报名|今天必须|心态负面)/i.test(lower);
+        const hasClosingStep = /(overview|summary|text|email|thursday|check in|try one|single|starter|first step|2-minute|两分钟|简介|资料|微信|邮件|周四|单试|体验|第一步)/i.test(lower);
 
         let delta = 4;
-        let nextStage = s.stage;
-        let closingComplete = false;
-        let title = isZH ? '平稳的对话回应' : 'Constructive Conversational Turn';
-        let critique = isZH ? '你保持了礼貌且自然的沟通推进。' : 'You kept the dialogue moving forward politely.';
-        let tip = isZH ? '结合真诚提问与坦诚、无压的说明，信任度会提升更快。' : 'Combine open-ended questions with transparent, low-pressure clarity.';
-        let strength = null;
-        let improvement = null;
-        let reply = '';
+        if (hasQuestion) delta += 4;
+        if (hasEmpathy) delta += 5;
+        if (mentionsBrand && s.stage >= 2) delta += 3;
+        if (hasHypeOrPushy) delta -= 14;
+        if (userText.length < 15) delta -= 4;
 
-        if (mentionsHype) {
-          delta = -13;
-          title = isZH ? '夸大或催促话术降低了信任度' : 'Hype or Pressure Reduced Prospect Trust';
-          critique = isZH
-            ? '带有“神秘/翻身/立刻定下”色彩的表达容易让对方立刻产生防备。'
-            : 'Phrases sounding like income hype, secrecy, or urgency pressure trigger immediate resistance.';
-          tip = isZH
-            ? '用真实体验、坦诚说明与无压选择代替夸张话术。'
-            : 'Lead with genuine curiosity, clear company disclosure, and zero-pressure choices.';
-          improvement = isZH ? '避免夸张收益或催促话术，保持坦诚务实' : 'Avoid hype or urgency pressure; stay transparent and grounded';
-          reply = isZH
-            ? '“说实话，一听有点夸张或催着做决定的话，我心里就会立刻警觉起来，咱们先缓一缓。”'
-            : `"Honestly, anything that sounds like hype or pressure makes me put my guard up immediately. Let’s take a step back."`;
-        } else if (s.stage === 1) {
-          if (hasQuestion && !mentionsBrand) {
-            delta = +14;
-            nextStage = 2;
-            title = isZH ? '自然真诚的初次破冰' : 'Great First-Contact Rapport';
-            critique = isZH
-              ? '你在没有急着推销的情况下用自然提问开启了交流，氛围很好。'
-              : 'You focused on connecting naturally with an open question before pitching your business.';
-            tip = isZH
-              ? '对方放松下来后，下一步可以坦诚介绍品牌与合作模式。'
-              : 'Now that curiosity is sparked, disclose your brand and role transparently.';
-            strength = isZH ? '以真诚好奇的方式建立初次破冰连接' : 'Built warm first-contact rapport with genuine curiosity';
-            reply = pickUniqueNonRepeating(
-              isZH
-                ? ['“谢谢关心！最近确实挺忙的，能这样随便聊聊挺舒服。你平时主要做什么工作？”', '“这周挺充实的，刚好歇会儿。你平时都在忙些什么？”']
-                : ['"Thanks for asking! Things have been busy, so I appreciate a normal conversation. What kind of work do you do?"', '"It’s been a full week for sure! Always nice chatting with friendly folks here. What keeps you busy?"'],
-              s.recentProspectReplies,
-              isZH ? '“谢谢关心！你平时主要做什么工作？”' : '"Thanks for asking! What kind of work do you do?"'
-            );
-          } else if (mentionsBrand) {
-            delta = -7;
-            title = isZH ? '第一轮提及品牌略显仓促' : 'Slightly Early Brand Pitch';
-            critique = isZH
-              ? '刚打招呼就提到品牌名称，容易让人觉得有推销意图。'
-              : 'Bringing up your company on the very first turn before building rapport feels abrupt.';
-            tip = isZH
-              ? '先聊一两句轻松的生活话题，再自然引出自己的品牌。'
-              : 'Warm up the conversation first, then share what you do naturally.';
-            improvement = isZH ? '先建立一轮自然交流，再引出品牌介绍' : 'Build rapport for a turn before introducing your company';
-            reply = isZH ? '“哦，我们才刚认识，我还以为只是随便聊聊天呢。”' : '"Oh, okay—we just met, so I wasn’t expecting a business introduction right off the bat!"';
-          } else {
-            delta = +8;
-            nextStage = 2;
-            title = isZH ? '友好的开场回应' : 'Friendly Opening';
-            critique = isZH
-              ? '语气很友善；如果再加一个轻松的问题，更容易延续互动。'
-              : 'Polite opening response; asking an open question helps uncover the prospect’s needs.';
-            tip = isZH ? '早期回合结尾留一个轻松的小问题效果更好。' : 'End early turns with an easy, low-pressure question.';
-            reply = isZH ? '“很高兴认识你！你平时一般都在忙些什么？”' : '"Nice chatting with you too! So what do you do around here?"';
+        delta = clampDelta(delta);
+        const nextStage = delta > 0 ? Math.min(4, s.stage + 1) : s.stage;
+        const closingComplete = s.stage === 4 && delta > 0 && (hasClosingStep || hasEmpathy || hasQuestion);
+
+        if (isZH) {
+          if (hasHypeOrPushy) {
+            return {
+              trustDelta: delta,
+              nextStage: s.stage,
+              closingComplete: false,
+              prospectReply: '“一听到这种急着成交或夸张承诺的说法，我反而更谨慎了，咱们还是聊点实在的吧。”',
+              coachTitle: '检测到催促或夸张话术',
+              coachCritique: '你的回应中包含容易引发防备的催单或夸张词汇，导致信任度下降。',
+              coachTip: '用具体产品价值、透明规则和低压力提问替代施压与夸张承诺。',
+              strength: null,
+              improvement: '减少施压催单或夸张话术，保持真诚客观的沟通节奏'
+            };
           }
-        } else if (s.stage === 2) {
-          if (mentionsBrand || mentionsTransparency) {
-            delta = +14;
-            nextStage = 3;
-            title = isZH ? '坦诚清晰的模式与品牌说明' : 'Transparent Brand & Model Disclosure';
-            critique = isZH
-              ? '你坦诚说明了合作模式与品牌定位，没有遮掩，方便对方说出真实想法。'
-              : 'You explained your brand clearly without dodging or exaggerating, inviting an honest discussion.';
-            tip = isZH
-              ? '面对对方的顾虑，先理解再结合真实情况解答。'
-              : 'Address any direct sales skepticism with empathy and concrete facts.';
-            strength = isZH ? '坦诚说明品牌与合作模式' : 'Disclosed brand and direct sales model transparently';
-            reply = p.commonObjection;
-          } else {
-            delta = +5;
-            nextStage = 3;
-            title = isZH ? '沟通态度不错，可更直白说明' : 'Helpful Context, Needs Clearer Disclosure';
-            critique = isZH
-              ? '整体挺客气，但如果能更清楚地说出品牌与产品，可信度会更高。'
-              : 'Good conversational tone, though naming your brand and direct sales model clearly builds deeper trust.';
-            tip = isZH
-              ? `可以直接说出 ${b.companyName} 的名称与合作方式。`
-              : `Explicitly name ${b.companyName} and explain how customers or partners engage.`;
-            improvement = isZH ? '在介绍时更清晰地说明品牌与定位' : 'Name your company and role directly when explaining what you do';
-            reply = p.uncommonObjection;
-          }
-        } else if (s.stage === 3) {
-          if (mentionsTransparency || hasQuestion) {
-            delta = +14;
-            nextStage = 4;
-            title = isZH ? '有共情与事实的异议处理' : 'Empathetic Objection Reframing';
-            critique = isZH
-              ? '你没有急着反驳，而是顺着对方的顾虑给出了客观、低压力的解释。'
-              : 'You validated the prospect’s perspective calmly and answered with clear, low-pressure facts.';
-            tip = isZH
-              ? '进入第四阶段后，可以提出一个轻松、无压力的下一步了解方式。'
-              : 'Move into Stage 4 by offering a simple, opt-in next step.';
-            strength = isZH ? '以共情和客观事实化解了潜在客户顾虑' : 'Reframed objections with empathy and factual clarity';
-            reply = pickUniqueNonRepeating(
-              isZH
-                ? [
-                    `“这样说确实挺清楚的，没有硬推的感觉。如果只是想轻松了解一下 ${mainProd.name}（${mainProd.price}），一般怎么看比较合适？”`,
-                    '“听起来没有强制要求这点挺实在的。如果先看一眼资料，大概是什么形式？”'
-                  ]
-                : [
-                    `"That actually makes a lot of sense—I haven’t heard someone break it down that plainly. If someone wanted to check it out without pressure, what would a first step even look like?"`,
-                    `"Fair point. I like that you didn’t get defensive or dodge the question. What does starting look like if someone just wants to test the waters?"`
-                  ],
-              s.recentProspectReplies,
-              isZH ? '“这样说挺清楚的，如果先了解一下一般怎么开始？”' : '"That makes sense—what would a low-pressure first step look like?"'
-            );
-          } else {
-            delta = +6;
-            nextStage = 4;
-            title = isZH ? '沉稳回应顾虑' : 'Measured Response to Concern';
-            critique = isZH
-              ? '语气沉稳；若先肯定对方的疑问再说明细节，效果会更好。'
-              : 'You stayed calm, though directly validating their concern before explaining product details boosts trust even more.';
-            tip = isZH ? '先说“理解你这个想法”，再给出具体说明。' : 'Acknowledge the concern first ("That’s a completely fair question...") before explaining.';
-            reply = isZH ? '“好，谢谢你说明。那如果先轻松看看，大概是什么方式？”' : '"Okay, I appreciate you explaining that. What would a simple, low-pressure next step look like?"';
-          }
-        } else {
-          if (mentionsFollowUp || mentionsTransparency) {
-            delta = +14;
-            nextStage = 4;
-            closingComplete = s.trust + 14 >= 80;
-            title = isZH ? '清晰无压的收口邀约' : 'Clean, Low-Pressure Onboarding Invite';
-            critique = isZH
-              ? '你给出了尊重对方时间与节奏的跟进方式，收口自然顺畅。'
-              : 'You offered a clear, pressure-free next step that respects the prospect’s autonomy and schedule.';
-            tip = isZH
-              ? '把自主权交给对方并按约定轻松跟进，最容易建立长期信任。'
-              : 'Consistent, permission-based follow-up turns warm conversations into lasting customers and partners.';
-            strength = isZH ? '给出了自然、无压的后续跟进约定' : 'Delivered a clear, permission-based closing step';
-            reply = pickUniqueNonRepeating(
-              isZH
-                ? [
-                    `“你这种不催不推的方式挺让人舒服的，把 ${mainProd.name}（${mainProd.price}）的简介发我，我抽空看看！”`,
-                    '“这样安排挺好的，资料发我，这周晚些时候我看完再跟你聊。”'
-                  ]
-                : [
-                    `"I really like how zero-pressure you’re keeping this. Sending over the overview of ${mainProd.name} (${mainProd.price}) so I can look it over on my own time sounds great!"`,
-                    `"That works really well for me—send over the details and let’s check in later this week once I’ve had a chance to read through it."`
-                  ],
-              s.recentProspectReplies,
-              isZH ? `“把 ${mainProd.name}（${mainProd.price}）的简介发我，我抽空看看！”` : `"Send over the overview on ${mainProd.name}—that works great for me!"`
-            );
-          } else {
-            delta = +8;
-            nextStage = 4;
-            title = isZH ? '收口节奏正向' : 'Positive Closing Momentum';
-            critique = isZH
-              ? '互动不错；若明确提出发一份简短资料或征询对方偏好渠道，收口会更完整。'
-              : 'Good rapport; specifying a concrete, opt-in next step (like sending a short product summary) seals the close cleanly.';
-            tip = isZH ? '明确提出“发一份简短说明，什么时候看都行”。' : 'Offer a specific, low-friction resource and ask how they prefer to receive it.';
-            reply = isZH ? `“行，你要是愿意把 ${mainProd.name}（${mainProd.price}）的简单说明发我，我这边会看。”` : `"Sounds good—if you want to send over a quick summary on ${mainProd.name} (${mainProd.price}), I’m happy to take a look."`;
-          }
+
+          const replyZH = nextStage === 4
+            ? (closingComplete
+              ? `“这样安排很清楚也没有压力！你把 ${mainProd.name}（${mainProd.price}）的简短说明发我微信，我看完这周晚些时候再回复你。”`
+              : `“你解释得很实在。如果只是先轻松了解一下，没有压力的第一步一般怎么开始？”`)
+            : (nextStage === 3
+              ? `“谢谢你把 ${brand.companyName} 说得这么坦白。不过说实话，${p.commonObjection}”`
+              : `“谢谢关心！最近确实挺忙的，你平时主要在做什么工作？”`);
+
+          return {
+            trustDelta: delta,
+            nextStage,
+            closingComplete,
+            prospectReply: replyZH,
+            coachTitle: delta >= 8 ? '高质量真诚沟通' : '稳步推进对话',
+            coachCritique: '你保持了礼貌、清晰的沟通节奏，有效结合了共情或开放式提问。',
+            coachTip: '在第四阶段给出具体的二选一低门槛第一步，最容易自然收口。',
+            strength: hasEmpathy ? '展现了良好的共情力与低压力沟通节奏' : '保持了礼貌自然的对话推进',
+            improvement: hasQuestion ? null : '在回应结尾加入简短的征询式提问，让对方更有参与感'
+          };
         }
 
-        if (wasApiFallback) {
-          critique += isZH ? '（已自动切换至内置本地评估器完成本次评估。）' : ' (Evaluated via built-in local coaching engine.)';
+        if (hasHypeOrPushy) {
+          return {
+            trustDelta: delta,
+            nextStage: s.stage,
+            closingComplete: false,
+            prospectReply: `"Hearing high-pressure urgency or exaggerated claims makes me step back immediately. Let’s keep things grounded."`,
+            coachTitle: 'Pushy or Exaggerated Phrasing Detected',
+            coachCritique: `Your reply triggered skepticism because it sounded overly urgent or promotional for ${p.archetype}.`,
+            coachTip: 'Replace hype and urgency with empathy, policy clarity, and low-friction next steps.',
+            strength: null,
+            improvement: 'Avoid pushy urgency or exaggerated claims; keep pacing calm and transparent'
+          };
         }
+
+        const replyEN = nextStage === 4
+          ? (closingComplete
+            ? `"That feels completely clear and zero pressure, ${firstName}. Send over that quick overview of ${mainProd.name} (${mainProd.price})—I’ll look it over and check in later this week!"`
+            : `"I appreciate the straight answer. What would a no-pressure first step look like if I wanted to look closer?"`)
+          : (nextStage === 3
+            ? `"Thanks for being transparent about ${brand.companyName}. Honestly though, ${p.commonObjection}"`
+            : `"Appreciate you asking! Things have been busy lately—what kind of work do you do?"`);
 
         return {
-          prospectReply: reply,
           trustDelta: delta,
           nextStage,
           closingComplete,
-          coachTitle: title,
-          coachCritique: critique,
-          coachTip: tip,
-          strength,
-          improvement
+          prospectReply: replyEN,
+          coachTitle: delta >= 8 ? 'Grounded, High-Trust Response' : 'Constructive Conversational Turn',
+          coachCritique: `Your message maintained a respectful tone with ${firstName} and moved the dialogue forward naturally.`,
+          coachTip: `In Stage 4, offering a concrete choice between ${mainProd.name} (${mainProd.price}) and a 2-minute summary closes smoothly.`,
+          strength: hasEmpathy ? 'Demonstrated genuine empathy and pressure-free pacing' : 'Maintained respectful conversational momentum',
+          improvement: hasQuestion ? null : 'End with a light, permission-based question to keep the prospect engaged'
         };
+      }
+
+      function showCoachModal({ delta, title, explanation, tip, onContinue }) {
+        const badge = document.getElementById('coachDeltaBadge');
+        badge.textContent = t('trustBadgeText', delta);
+        badge.className = 'badge ' + (delta > 0 ? 'badge-success' : (delta < 0 ? 'badge-danger' : 'badge-warning'));
+
+        document.getElementById('coachHeadline').textContent = title;
+        document.getElementById('coachExplanationText').textContent = explanation;
+        document.getElementById('coachTipText').textContent = tip;
+
+        state.pendingCoachCallback = onContinue;
+        openModal('coachModal');
       }
 
       function concludeSession(reason) {
         stopSessionTimer();
+        closeModal('coachModal');
+
         const s = state.session;
         if (!s) return;
-
+        const brand = getActiveBrand();
         const isZH = state.lang === 'zh';
-        const finalTrust = clampTrust(s.trust);
-        const elapsedFormatted = formatSeconds(s.secondsElapsed);
-        const brandName = getActiveBrand().companyName;
 
-        let outcomeType = 'ended_early';
-        let outcomeLabel = isZH ? '对话已结束' : 'Session Concluded';
+        let outcomeType = 'ended';
+        let outcomeLabel = '';
+        let summaryLine = '';
         let badgeClass = 'badge-warning';
-        let summaryLine = isZH
-          ? `本局共进行 ${Math.max(1, s.turn - 1)} 轮对话，最终信任度为 ${finalTrust}%。`
-          : `You concluded the conversation at ${finalTrust}% trust after ${Math.max(1, s.turn - 1)} turn(s).`;
 
-        if (reason === 'onboarded' || finalTrust >= 100) {
+        if (reason === 'onboarded') {
           outcomeType = 'onboarded';
-          outcomeLabel = isZH ? '达成高度信任 • 100%' : 'Onboarded • 100% Trust';
-          badgeClass = 'badge-success';
+          outcomeLabel = isZH ? '成功入驻/达成合作 (100%)' : 'Onboarded (100% Trust)';
           summaryLine = isZH
-            ? `表现非常出色！你通过真诚破冰、坦诚说明与无压收口，将 ${s.prospect.name} 的信任度提升至 ${finalTrust}%。`
-            : `Outstanding work! You earned ${s.prospect.name}'s full trust (${finalTrust}%) through authentic rapport, honest disclosure, and a pressure-free close.`;
+            ? `你与 ${s.prospect.name} 建立了满格信任，自然且无压力地达成了清晰下一步！`
+            : `You earned full trust with ${s.prospect.name} and secured a natural, pressure-free onboarding commitment!`;
+          badgeClass = 'badge-success';
         } else if (reason === 'closing_complete') {
           outcomeType = 'onboarded';
-          outcomeLabel = isZH ? `自然收口完成 • ${finalTrust}%` : `Closing Complete • ${finalTrust}% Trust`;
-          badgeClass = 'badge-success';
+          outcomeLabel = isZH ? `自然收口完成 (${s.trust}%)` : `Closing Complete (${s.trust}%)`;
           summaryLine = isZH
-            ? `收口顺畅完成！${s.prospect.name} 认可了你低压力的后续安排，本次已获信任度 ${finalTrust}% 作为最终得分记录。`
-            : `Natural close achieved! ${s.prospect.name} agreed to your low-pressure follow-up step with ${finalTrust}% earned trust—recorded as your final score.`;
-        } else if (reason === 'lost' || finalTrust <= 0) {
+            ? `你在第四阶段成功完成了低压力收口，本局已获得的 ${s.trust}% 信任度已记录为最终成绩！`
+            : `You completed a natural, low-pressure Stage 4 close—your earned ${s.trust}% trust is recorded as your final score!`;
+          badgeClass = 'badge-success';
+        } else if (reason === 'lost') {
           outcomeType = 'lost';
-          outcomeLabel = isZH ? '信任流失 • 0%' : 'Prospect Lost • 0% Trust';
+          outcomeLabel = isZH ? '失去潜在客户 (0%)' : 'Lost Prospect (0% Trust)';
+          summaryLine = isZH
+            ? `${s.prospect.name} 因感受到推销压力或信息不透明而礼貌结束了对话。`
+            : `${s.prospect.name} disengaged due to perceived sales pressure or lack of transparency.`;
           badgeClass = 'badge-danger';
-          summaryLine = isZH
-            ? `信任度降至 0%，${s.prospect.name} 终止了继续沟通。可参考下方建议调整沟通节奏与坦诚度。`
-            : `${s.prospect.name} stepped back after trust dropped to 0%. Review the coaching notes below to refine your pacing and transparency.`;
         } else if (reason === 'timeout') {
-          outcomeType = finalTrust >= 80 ? 'onboarded' : 'timeout';
-          outcomeLabel = finalTrust >= 80
-            ? (isZH ? `时间到 • 优秀收尾 (${finalTrust}%)` : `Time Up • Strong Finish (${finalTrust}%)`)
-            : (isZH ? `时间到 • ${finalTrust}%` : `Time Expired • ${finalTrust}% Trust`);
-          badgeClass = finalTrust >= 80 ? 'badge-success' : 'badge-warning';
+          outcomeType = 'timeout';
+          outcomeLabel = isZH ? '时间到 (30:00)' : 'Time Expired (30:00)';
           summaryLine = isZH
-            ? `30:00 计时结束，本局共进行 ${Math.max(1, s.turn - 1)} 轮，最终信任度为 ${finalTrust}%。`
-            : `The 30:00 timer expired with ${finalTrust}% trust built across ${Math.max(1, s.turn - 1)} turns.`;
-        } else if (finalTrust >= 80 && s.stage === 4) {
-          outcomeType = 'onboarded';
-          outcomeLabel = isZH ? `收口完成 • ${finalTrust}%` : `Closing Complete • ${finalTrust}% Trust`;
-          badgeClass = 'badge-success';
+            ? `30 分钟模拟计时结束，最终信任度为 ${s.trust}%。`
+            : `The 30-minute session timer expired with a final trust score of ${s.trust}%.`;
+          badgeClass = s.trust >= 70 ? 'badge-success' : 'badge-warning';
+        } else {
+          outcomeType = s.trust >= 70 ? 'onboarded' : 'ended';
+          outcomeLabel = isZH ? `提前结束 (${s.trust}%)` : `Ended Early (${s.trust}%)`;
           summaryLine = isZH
-            ? `你在第四阶段完成了自然收口，本次已获信任度 ${finalTrust}% 作为最终得分记录。`
-            : `You wrapped up the Stage 4 closing cleanly with ${finalTrust}% trust earned.`;
+            ? `你主动结束了本次练习，最终信任度为 ${s.trust}%。`
+            : `You concluded the session early with a final trust score of ${s.trust}%.`;
+          badgeClass = s.trust >= 70 ? 'badge-success' : 'badge-warning';
         }
 
-        const strengths = s.strengthsLogged.length > 0 ? s.strengthsLogged : [t('defaultStrength')];
-        const improvements = s.improvementsLogged.length > 0 ? s.improvementsLogged : [t('defaultImprovement')];
+        const turnsTaken = Math.max(1, s.turn - 1);
+        const elapsedFormatted = formatSeconds(s.secondsElapsed);
 
-        const outcomeBadge = document.getElementById('resultOutcomeBadge');
-        outcomeBadge.className = `results-outcome ${badgeClass}`;
-        outcomeBadge.textContent = outcomeLabel;
+        const badgeEl = document.getElementById('resultOutcomeBadge');
+        badgeEl.className = `results-outcome ${badgeClass}`;
+        badgeEl.textContent = outcomeLabel;
 
-        document.getElementById('resultModeTag').textContent =
-          state.mode === 'advanced' ? t('modeAdvancedLabel') : t('modeNoviceLabel');
-        document.getElementById('resultFinalTrust').textContent = `${finalTrust}%`;
+        document.getElementById('resultFinalTrust').textContent = `${s.trust}%`;
         document.getElementById('resultSummaryLine').textContent = summaryLine;
+        document.getElementById('resultModeTag').textContent = state.mode === 'novice' ? t('modeNoviceLabel') : t('modeAdvancedLabel');
 
-        document.getElementById('resStatTrust').textContent = `${finalTrust}%`;
-        document.getElementById('resStatTurns').textContent = String(Math.max(1, s.turn - 1));
+        document.getElementById('resStatTrust').textContent = `${s.trust}%`;
+        document.getElementById('resStatTurns').textContent = String(turnsTaken);
         document.getElementById('resStatTime').textContent = elapsedFormatted;
         document.getElementById('resStatStage').textContent = `${s.stage} / 4`;
 
-        const strList = document.getElementById('resultStrengthsList');
-        strList.innerHTML = '';
-        strengths.forEach((item) => {
+        const strengthsList = document.getElementById('resultStrengthsList');
+        strengthsList.innerHTML = '';
+        const strengths = s.strengthsLogged.length > 0 ? s.strengthsLogged : [t('defaultStrength')];
+        strengths.forEach((st) => {
           const li = document.createElement('li');
-          li.textContent = item;
-          strList.appendChild(li);
+          li.textContent = st;
+          strengthsList.appendChild(li);
         });
 
-        const impList = document.getElementById('resultImprovementsList');
-        impList.innerHTML = '';
-        improvements.forEach((item) => {
+        const improvementsList = document.getElementById('resultImprovementsList');
+        improvementsList.innerHTML = '';
+        const improvements = s.improvementsLogged.length > 0 ? s.improvementsLogged : [t('defaultImprovement')];
+        improvements.forEach((imp) => {
           const li = document.createElement('li');
-          li.textContent = item;
-          impList.appendChild(li);
+          li.textContent = imp;
+          improvementsList.appendChild(li);
         });
 
-        const record = {
-          id: Date.now(),
-          dateStr: new Date().toLocaleString(isZH ? 'zh-CN' : undefined, { dateStyle: 'medium', timeStyle: 'short' }),
-          companyName: brandName,
+        state.history.push({
+          companyName: brand.companyName,
           prospectName: s.prospect.name,
           archetype: s.prospect.archetype,
-          modeLabel: state.mode === 'advanced' ? t('modeHistAdvanced') : t('modeHistNovice'),
-          finalTrust,
-          turns: Math.max(1, s.turn - 1),
+          modeLabel: state.mode === 'novice' ? t('modeHistNovice') : t('modeHistAdvanced'),
+          finalTrust: s.trust,
+          turns: turnsTaken,
           elapsedFormatted,
           stageReached: s.stage,
           outcomeType,
-          outcomeLabel
-        };
-        state.history.push(record);
+          outcomeLabel,
+          dateStr: new Date().toLocaleString()
+        });
         saveHistoryToStorage();
 
+        state.session = null;
         switchView('results');
       }
 
@@ -3944,25 +4056,19 @@ Rules:
           applyLanguageToStaticUI();
           renderBrandForm();
           updateStatsAndHistoryBadges();
-          if (state.activeView === 'arena' && state.session) {
-            renderArenaInitial();
-          }
         });
 
         document.getElementById('navSetupBtn').addEventListener('click', () => {
-          if (state.activeView === 'arena') {
-            showCustomAlert(
-              t('leaveSessionTitle'),
-              t('leaveSessionMsg'),
-              {
-                confirmText: t('leaveSessionConfirm'),
-                confirmClass: 'btn btn-danger-outline btn-sm',
-                onConfirm: () => {
-                  stopSessionTimer();
-                  switchView('setup');
-                }
+          if (state.activeView === 'arena' && state.session) {
+            showCustomAlert(t('leaveSessionTitle'), t('leaveSessionMsg'), {
+              confirmText: t('leaveSessionConfirm'),
+              confirmClass: 'btn btn-danger-outline btn-sm',
+              onConfirm: () => {
+                stopSessionTimer();
+                state.session = null;
+                switchView('setup');
               }
-            );
+            });
           } else {
             switchView('setup');
           }
@@ -3978,25 +4084,6 @@ Rules:
           openModal('historyModal');
         });
 
-        document.getElementById('closeHistoryModalBtn').addEventListener('click', () => closeModal('historyModal'));
-        document.getElementById('closeHistoryFooterBtn').addEventListener('click', () => closeModal('historyModal'));
-
-        document.getElementById('clearHistoryBtn').addEventListener('click', () => {
-          showCustomAlert(
-            t('clearHistTitle'),
-            t('clearHistMsg'),
-            {
-              confirmText: t('clearHistConfirm'),
-              confirmClass: 'btn btn-danger-outline btn-sm',
-              onConfirm: () => {
-                state.history = [];
-                saveHistoryToStorage();
-                renderHistoryModal();
-              }
-            }
-          );
-        });
-
         document.getElementById('navKeyBtn').addEventListener('click', () => {
           document.getElementById('apiKeyInput').value = state.geminiApiKey || '';
           openModal('keyModal');
@@ -4008,45 +4095,30 @@ Rules:
         });
 
         document.getElementById('closeKeyModalBtn').addEventListener('click', () => closeModal('keyModal'));
-
         document.getElementById('saveKeyBtn').addEventListener('click', () => {
-          const val = document.getElementById('apiKeyInput').value;
-          saveApiKeyToStorage(val);
+          saveApiKeyToStorage(document.getElementById('apiKeyInput').value);
           closeModal('keyModal');
         });
-
         document.getElementById('clearKeyBtn').addEventListener('click', () => {
           document.getElementById('apiKeyInput').value = '';
           saveApiKeyToStorage('');
         });
 
+        document.getElementById('closeHistoryModalBtn').addEventListener('click', () => closeModal('historyModal'));
+        document.getElementById('closeHistoryFooterBtn').addEventListener('click', () => closeModal('historyModal'));
+        document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+          showCustomAlert(t('clearHistTitle'), t('clearHistMsg'), {
+            confirmText: t('clearHistConfirm'),
+            confirmClass: 'btn btn-danger-outline btn-sm',
+            onConfirm: () => {
+              state.history = [];
+              saveHistoryToStorage();
+              renderHistoryModal();
+            }
+          });
+        });
+
         document.getElementById('closeAlertModalBtn').addEventListener('click', () => closeModal('alertModal'));
-
-        document.getElementById('loadPresetBtn').addEventListener('click', () => {
-          const key = document.getElementById('presetSelect').value;
-          const presetDict = BRAND_PRESETS[state.lang] || BRAND_PRESETS.en;
-          if (presetDict[key]) {
-            state.brandByLang[state.lang] = JSON.parse(JSON.stringify(presetDict[key]));
-            saveBrandToStorage();
-            renderBrandForm();
-          }
-        });
-
-        document.getElementById('companyNameInput').addEventListener('input', syncBrandFromInputs);
-        document.getElementById('compensationStyleInput').addEventListener('input', syncBrandFromInputs);
-        document.getElementById('missionInput').addEventListener('input', syncBrandFromInputs);
-
-        document.getElementById('addProductBtn').addEventListener('click', () => {
-          const defaultPrice = state.lang === 'zh' ? '¥299' : '$59';
-          getActiveBrand().products.push({ name: '', price: defaultPrice, desc: '' });
-          saveBrandToStorage();
-          renderBrandForm();
-        });
-
-        document.getElementById('modeNoviceCard').addEventListener('click', () => setTrainingMode('novice'));
-        document.getElementById('modeAdvancedCard').addEventListener('click', () => setTrainingMode('advanced'));
-
-        document.getElementById('startSimulationBtn').addEventListener('click', startSimulation);
 
         document.getElementById('coachContinueBtn').addEventListener('click', () => {
           closeModal('coachModal');
@@ -4057,45 +4129,71 @@ Rules:
           }
         });
 
+        document.getElementById('loadPresetBtn').addEventListener('click', () => {
+          const presetKey = document.getElementById('presetSelect').value;
+          const presetSet = BRAND_PRESETS[state.lang] || BRAND_PRESETS.en;
+          const chosen = presetSet[presetKey] || presetSet.botanical;
+          state.brandByLang[state.lang] = JSON.parse(JSON.stringify(chosen));
+          saveBrandToStorage();
+          renderBrandForm();
+        });
+
+        document.getElementById('companyNameInput').addEventListener('input', syncBrandFromInputs);
+        document.getElementById('compensationStyleInput').addEventListener('input', syncBrandFromInputs);
+        document.getElementById('missionInput').addEventListener('input', syncBrandFromInputs);
+
+        document.getElementById('addProductBtn').addEventListener('click', () => {
+          const brand = getActiveBrand();
+          brand.products.push({
+            name: state.lang === 'zh' ? '新增产品组合' : 'New Product Bundle',
+            price: state.lang === 'zh' ? '¥399' : '$79',
+            desc: state.lang === 'zh' ? '日常核心体验方案' : 'Core customer value pack'
+          });
+          saveBrandToStorage();
+          renderBrandForm();
+        });
+
+        document.getElementById('modeNoviceCard').addEventListener('click', () => setTrainingMode('novice'));
+        document.getElementById('modeAdvancedCard').addEventListener('click', () => setTrainingMode('advanced'));
+
+        document.getElementById('startSimulationBtn').addEventListener('click', startSimulation);
+        document.getElementById('playAgainSameBrandBtn').addEventListener('click', startSimulation);
+        document.getElementById('backToSetupBtn').addEventListener('click', () => switchView('setup'));
+
         document.getElementById('submitAdvancedReplyBtn').addEventListener('click', handleAdvancedReplySubmit);
+        document.getElementById('advancedReplyInput').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            handleAdvancedReplySubmit();
+          }
+        });
 
         document.getElementById('completeClosingEarlyBtn').addEventListener('click', () => {
-          concludeSession('closing_complete');
+          if (state.session && state.session.stage === 4 && state.session.trust >= CLOSING_TRUST_THRESHOLD) {
+            concludeSession('closing_complete');
+          }
         });
 
         document.getElementById('bannerCompleteClosingBtn').addEventListener('click', () => {
-          concludeSession('closing_complete');
+          if (state.session && state.session.stage === 4 && state.session.trust >= CLOSING_TRUST_THRESHOLD) {
+            concludeSession('closing_complete');
+          }
         });
 
         document.getElementById('endInteractionBtn').addEventListener('click', () => {
-          showCustomAlert(
-            t('endEarlyTitle'),
-            t('endEarlyMsg'),
-            {
-              confirmText: t('endEarlyConfirm'),
-              confirmClass: 'btn btn-primary btn-sm',
-              onConfirm: () => concludeSession('ended_early')
-            }
-          );
+          showCustomAlert(t('endEarlyTitle'), t('endEarlyMsg'), {
+            confirmText: t('endEarlyConfirm'),
+            confirmClass: 'btn btn-danger-outline btn-sm',
+            onConfirm: () => concludeSession('ended_early')
+          });
         });
-
-        document.getElementById('playAgainSameBrandBtn').addEventListener('click', startSimulation);
-        document.getElementById('backToSetupBtn').addEventListener('click', () => switchView('setup'));
       }
 
-      function init() {
-        loadPersistedState();
-        applyLanguageToStaticUI();
-        renderBrandForm();
-        updateStatsAndHistoryBadges();
-        bindEvents();
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-      } else {
-        init();
-      }
+      loadPersistedState();
+      applyLanguageToStaticUI();
+      renderBrandForm();
+      updateStatsAndHistoryBadges();
+      bindEvents();
     })();
   </script>
 </body>
