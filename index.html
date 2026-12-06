@@ -1,0 +1,4102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PitchMaster AI — Direct Sales &amp; Network Marketing Simulator</title>
+  <style>
+    :root {
+      --bg-app: #f4f6f9;
+      --bg-surface: #ffffff;
+      --bg-surface-alt: #f8fafc;
+      --bg-subtle: #eef2f6;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-color: #dbe3ec;
+      --border-strong: #cbd5e1;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+      --success-border: #bbf7d0;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --warning-border: #fde68a;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.18);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", Oxygen, Ubuntu, Cantarell, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-app: #0b1120;
+        --bg-surface: #111827;
+        --bg-surface-alt: #182235;
+        --bg-subtle: #1e293b;
+        --text-primary: #f1f5f9;
+        --text-secondary: #cbd5e1;
+        --text-muted: #94a3b8;
+        --border-color: #273449;
+        --border-strong: #334155;
+        --accent: #3b82f6;
+        --accent-hover: #60a5fa;
+        --accent-soft: rgba(59, 130, 246, 0.14);
+        --accent-border: rgba(59, 130, 246, 0.35);
+        --success: #22c55e;
+        --success-soft: rgba(34, 197, 94, 0.14);
+        --success-border: rgba(34, 197, 94, 0.35);
+        --warning: #f59e0b;
+        --warning-soft: rgba(245, 158, 11, 0.14);
+        --warning-border: rgba(245, 158, 11, 0.35);
+        --danger: #f87171;
+        --danger-soft: rgba(248, 113, 113, 0.14);
+        --danger-border: rgba(248, 113, 113, 0.35);
+        --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+        --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+        --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.65);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .icon-sm {
+      width: 15px;
+      height: 15px;
+    }
+
+    .icon-lg {
+      width: 22px;
+      height: 22px;
+    }
+
+    /* Top Navigation Bar (Wrapping for Narrow Mobile) */
+    .app-header {
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand-heading {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 750;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    .brand-subtitle {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-btn, .lang-select {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-surface-alt);
+      color: var(--text-primary);
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .nav-btn:hover, .lang-select:hover {
+      background-color: var(--bg-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .nav-btn.active {
+      background-color: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .key-status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background-color: var(--warning);
+      display: inline-block;
+    }
+
+    .key-status-dot.configured {
+      background-color: var(--success);
+    }
+
+    /* Main Container */
+    .main-container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 16px 48px;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    /* Cards & Layout */
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-desc {
+      margin: 0 0 16px;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    /* Form Controls */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 720px) {
+      .form-grid-2 {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 0.86rem;
+      font-weight: 650;
+      color: var(--text-secondary);
+    }
+
+    .text-input, .select-input, .textarea-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface-alt);
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .text-input:focus, .select-input:focus, .textarea-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .textarea-input {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    /* Preset Bar */
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-surface-alt);
+      border: 1px solid var(--border-color);
+      margin-bottom: 16px;
+    }
+
+    .preset-bar .select-input {
+      flex: 1 1 210px;
+    }
+
+    /* Dynamic Product List */
+    .product-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .product-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-surface-alt);
+      border: 1px solid var(--border-color);
+    }
+
+    @media (min-width: 720px) {
+      .product-row {
+        grid-template-columns: 2fr 1.1fr 2.4fr auto;
+        align-items: center;
+      }
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-weight: 650;
+      font-size: 0.93rem;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-success {
+      background-color: var(--success);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+    }
+
+    .btn-success:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-surface-alt);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    .btn-danger-outline {
+      background-color: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .btn-danger-outline:hover {
+      filter: brightness(0.96);
+    }
+
+    .btn-sm {
+      padding: 7px 11px;
+      font-size: 0.84rem;
+    }
+
+    .btn-lg {
+      padding: 13px 22px;
+      font-size: 1rem;
+      width: 100%;
+    }
+
+    /* Mode Selector Cards */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 680px) {
+      .mode-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .mode-card {
+      text-align: left;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border-color);
+      background-color: var(--bg-surface-alt);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mode-card.selected {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+
+    .mode-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.98rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background-color: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+    }
+
+    .badge-accent {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-border);
+    }
+
+    .badge-success {
+      background-color: var(--success-soft);
+      color: var(--success);
+      border-color: var(--success-border);
+    }
+
+    .badge-warning {
+      background-color: var(--warning-soft);
+      color: var(--warning);
+      border-color: var(--warning-border);
+    }
+
+    .badge-danger {
+      background-color: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    .ai-banner {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background-color: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+
+    /* Quick Progress Summary Strip on Setup */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .stats-strip {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .stat-tile {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-surface-alt);
+      border: 1px solid var(--border-color);
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-size: 1.3rem;
+      font-weight: 800;
+      margin-top: 2px;
+      color: var(--text-primary);
+    }
+
+    /* Sticky Top Status Bar During Active Session */
+    .sticky-arena-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .trust-meter-block {
+      flex: 1 1 240px;
+      min-width: 200px;
+    }
+
+    .trust-meter-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+
+    .trust-submeta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+
+    .trust-track {
+      width: 100%;
+      height: 11px;
+      border-radius: 999px;
+      background-color: var(--bg-subtle);
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    .trust-fill {
+      height: 100%;
+      width: 18%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f59e0b, #2563eb);
+      transition: width 0.35s ease, background 0.35s ease;
+    }
+
+    .arena-meta-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-surface-alt);
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    /* Arena Layout: Dossier + Full-Height Conversation Flow */
+    .arena-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (min-width: 880px) {
+      .arena-layout {
+        grid-template-columns: 330px 1fr;
+      }
+    }
+
+    .dossier-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .persona-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .persona-avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      flex-shrink: 0;
+    }
+
+    .persona-name {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 750;
+    }
+
+    .persona-archetype {
+      font-size: 0.82rem;
+      color: var(--accent);
+      font-weight: 650;
+    }
+
+    .dossier-section {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+      font-size: 0.87rem;
+    }
+
+    .dossier-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 750;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .trait-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* 4-Stage Conversation Tracker */
+    .stage-tracker {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .stage-step {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-surface-alt);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .stage-step.active {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .stage-step.completed {
+      border-color: var(--success-border);
+      background-color: var(--success-soft);
+      color: var(--success);
+    }
+
+    .stage-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background-color: var(--bg-subtle);
+      flex-shrink: 0;
+    }
+
+    .stage-step.active .stage-num {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .stage-step.completed .stage-num {
+      background-color: var(--success);
+      color: #ffffff;
+    }
+
+    /* Full-Height Natural Conversation Log (NO fixed height, NO inner scrollbars) */
+    .conversation-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .scene-banner {
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .dialogue-stream {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .dialogue-bubble {
+      padding: 15px 17px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-surface);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .dialogue-bubble.prospect {
+      border-left: 4px solid var(--accent);
+    }
+
+    .dialogue-bubble.user {
+      background-color: var(--accent-soft);
+      border-color: var(--accent-border);
+      border-right: 4px solid var(--accent);
+    }
+
+    .bubble-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .bubble-text {
+      margin: 0;
+      font-size: 0.97rem;
+      line-height: 1.55;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+    }
+
+    /* Closing Ready Callout Banner in Stage 4 when Trust >= 80% */
+    .closing-ready-banner {
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background-color: var(--success-soft);
+      border: 1px solid var(--success-border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.9rem;
+    }
+
+    /* Full-Height Multiple Choice & Free-Text Response Area */
+    .response-panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .choice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      margin-top: 12px;
+    }
+
+    .choice-card {
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface-alt);
+      color: var(--text-primary);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .choice-card:hover:not(:disabled) {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+
+    .choice-card:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .choice-letter {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background-color: var(--accent);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.84rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .choice-body {
+      flex: 1;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .advanced-composer {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .composer-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hint-text {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    /* Results Dashboard */
+    .results-hero {
+      text-align: center;
+      padding: 18px 12px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-surface-alt);
+      border: 1px solid var(--border-color);
+      margin-bottom: 18px;
+    }
+
+    .results-outcome {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 750;
+      font-size: 0.85rem;
+      margin-bottom: 8px;
+    }
+
+    .results-score-big {
+      font-size: 2.4rem;
+      font-weight: 850;
+      line-height: 1.1;
+      margin: 4px 0;
+    }
+
+    .feedback-columns {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    @media (min-width: 680px) {
+      .feedback-columns {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .feedback-box {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-surface-alt);
+    }
+
+    .feedback-box ul {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .feedback-box li {
+      margin-bottom: 6px;
+    }
+
+    /* Viewport-Constrained Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background-color: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: min(520px, calc(100vw - 24px));
+      max-height: calc(100dvh - 32px);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 750;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-close-btn {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+    }
+
+    .modal-close-btn:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      flex: 1 1 auto;
+      font-size: 0.94rem;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border-color);
+      background-color: var(--bg-surface-alt);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .history-item {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-surface-alt);
+      margin-bottom: 10px;
+    }
+
+    .history-item-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .history-item-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Navigation Bar -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-title-group">
+        <div class="brand-badge" aria-hidden="true">
+          <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+            <path d="M2 17l10 5 10-5"></path>
+            <path d="M2 12l10 5 10-5"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-heading" data-i18n="appTitle">PitchMaster AI</h1>
+          <p class="brand-subtitle" data-i18n="appSubtitle">Direct Sales &amp; Network Marketing Training Simulator</p>
+        </div>
+      </div>
+
+      <nav class="header-actions" aria-label="Primary Navigation">
+        <select id="languageSelect" class="lang-select" aria-label="Language Selector">
+          <option value="en">English</option>
+          <option value="zh">简体中文</option>
+        </select>
+
+        <button type="button" class="nav-btn active" id="navSetupBtn">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span data-i18n="navSetup">Setup &amp; Stats</span>
+        </button>
+
+        <button type="button" class="nav-btn" id="navHistoryBtn">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+          <span><span data-i18n="navHistory">History</span> (<span id="historyCountBadge">0</span>)</span>
+        </button>
+
+        <button type="button" class="nav-btn" id="navKeyBtn">
+          <span class="key-status-dot" id="keyStatusDot"></span>
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+          </svg>
+          <span data-i18n="navKey">AI Key</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- VIEW 1: BRAND & OFFER SETUP + STATS -->
+    <section id="setupView" class="view-section active" aria-label="Brand and Offer Setup">
+      <!-- Progress Snapshot Card -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <span data-i18n="readinessTitle">Trainee Readiness &amp; Track Record</span>
+          </h2>
+          <button type="button" class="btn btn-secondary btn-sm" id="openHistoryInlineBtn" data-i18n="viewFullHistory">View Full History</button>
+        </div>
+        <div class="stats-strip" id="setupStatsStrip">
+          <div class="stat-tile">
+            <div class="stat-label" data-i18n="statSessions">Sessions Completed</div>
+            <div class="stat-value" id="statTotalSessions">0</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label" data-i18n="statWins">Successful Onboardings</div>
+            <div class="stat-value" id="statWins">0</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label" data-i18n="statAvgTrust">Average Final Trust</div>
+            <div class="stat-value" id="statAvgTrust">0%</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label" data-i18n="statBestTrust">Best Trust Score</div>
+            <div class="stat-value" id="statBestTrust">0%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Brand & Offer Configuration Card -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+            </svg>
+            <span data-i18n="step1Title">Step 1: Brand &amp; Offer Configuration</span>
+          </h2>
+        </div>
+        <p class="card-desc" data-i18n="step1Desc">Customize your direct sales brand, mission, and product lineup—or load a starter industry profile in one click.</p>
+
+        <div class="preset-bar">
+          <label for="presetSelect" class="field-label" style="margin:0;" data-i18n="samplePresetsLabel">Sample Presets:</label>
+          <select id="presetSelect" class="select-input">
+            <option value="botanical" id="presetOptBotanical">Botanical Wellness — AuraBotanica</option>
+            <option value="energy" id="presetOptEnergy">Smart Energy &amp; Tech — VoltGrid Home</option>
+            <option value="skincare" id="presetOptSkincare">Clinical Skincare — DermaPure Lab</option>
+          </select>
+          <button type="button" class="btn btn-secondary btn-sm" id="loadPresetBtn">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            <span data-i18n="loadSampleBtn">Load Sample</span>
+          </button>
+        </div>
+
+        <div class="form-grid form-grid-2">
+          <div class="field-group">
+            <label for="companyNameInput" class="field-label" data-i18n="companyNameLabel">Company Name</label>
+            <input type="text" id="companyNameInput" class="text-input" placeholder="e.g., AuraBotanica" />
+          </div>
+          <div class="field-group">
+            <label for="compensationStyleInput" class="field-label" data-i18n="compModelLabel">Business Model &amp; Disclosure Angle</label>
+            <input type="text" id="compensationStyleInput" class="text-input" placeholder="e.g., Social retail + optional brand partner referrals" />
+          </div>
+        </div>
+
+        <div class="field-group" style="margin-top:14px;">
+          <label for="missionInput" class="field-label" data-i18n="missionLabel">Business Mission &amp; Value Proposition</label>
+          <textarea id="missionInput" class="textarea-input" placeholder="Describe how your products solve real everyday problems and how partners earn ethically..."></textarea>
+        </div>
+
+        <div class="field-group" style="margin-top:16px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+            <label class="field-label" data-i18n="productsLabel">Products &amp; Starter Packages</label>
+            <button type="button" class="btn btn-secondary btn-sm" id="addProductBtn">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              <span data-i18n="addProductBtn">Add Product / Package</span>
+            </button>
+          </div>
+          <div class="product-list" id="productListContainer"></div>
+        </div>
+      </div>
+
+      <!-- Training Mode Selector Card -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <span data-i18n="step2Title">Step 2: Select Training Mode</span>
+          </h2>
+        </div>
+
+        <div class="mode-grid">
+          <button type="button" class="mode-card selected" id="modeNoviceCard" data-mode="novice">
+            <div class="mode-card-header">
+              <span data-i18n="noviceTitle">Novice Mode</span>
+              <span class="badge badge-accent" data-i18n="noviceBadge">Guided Choices</span>
+            </div>
+            <span style="font-size:0.88rem; color:var(--text-secondary);" data-i18n="noviceDesc">
+              Choose among 4 realistic dialogue options per turn and receive instant Sales Coach pop-ups explaining trust shifts, objection reframing, and closing cues.
+            </span>
+          </button>
+
+          <button type="button" class="mode-card" id="modeAdvancedCard" data-mode="advanced">
+            <div class="mode-card-header">
+              <span data-i18n="advancedTitle">Advanced AI Mode</span>
+              <span class="badge badge-success" data-i18n="advancedBadge">Free-Text Live AI</span>
+            </div>
+            <span style="font-size:0.88rem; color:var(--text-secondary);" data-i18n="advancedDesc">
+              Write your own conversational replies in real time. Evaluated by Gemini AI (gemini-2.5-flash) with automatic offline heuristic fallback.
+            </span>
+          </button>
+        </div>
+
+        <div class="ai-banner" id="advancedKeyBanner" style="display:none;">
+          <div>
+            <strong data-i18n="aiBannerStrong">Gemini AI Evaluation Ready:</strong>
+            <span id="bannerKeyStatusText">Using configured Gemini API key (or automatic local fallback if offline).</span>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="bannerConfigureKeyBtn" data-i18n="configureKeyBtn">Configure AI Key</button>
+        </div>
+
+        <div style="margin-top:18px;">
+          <button type="button" class="btn btn-primary btn-lg" id="startSimulationBtn">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            <span data-i18n="startSimBtn">Start First-Contact Simulation</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: ACTIVE SIMULATION ARENA -->
+    <section id="arenaView" class="view-section" aria-label="Simulation Arena">
+      <!-- Sticky Top Status Bar -->
+      <div class="sticky-arena-bar">
+        <div class="trust-meter-block">
+          <div class="trust-meter-header">
+            <span data-i18n="trustMeterLabel">Onboarding Trust Meter</span>
+            <span id="trustPercentLabel">18%</span>
+          </div>
+          <div class="trust-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="18" id="trustProgressBar">
+            <div class="trust-fill" id="trustFillBar"></div>
+          </div>
+          <div class="trust-submeta">
+            <span id="stickyStageLabel">Stage 1/4: First Contact &amp; Rapport</span>
+            <span id="stickyGoalLabel">82% needed to onboard (100%)</span>
+          </div>
+        </div>
+
+        <div class="arena-meta-actions">
+          <span class="badge badge-accent" id="arenaModeBadge">Novice Mode</span>
+          <div class="timer-pill" title="Session Countdown Timer">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span id="sessionTimerDisplay">30:00</span>
+          </div>
+          <button type="button" class="btn btn-success btn-sm" id="completeClosingEarlyBtn" style="display:none;">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span data-i18n="completeClosingBtn">Complete Closing &amp; Score</span>
+          </button>
+          <button type="button" class="btn btn-danger-outline btn-sm" id="endInteractionBtn" data-i18n="endInteractionBtn">End Interaction</button>
+        </div>
+      </div>
+
+      <div class="arena-layout">
+        <!-- Prospect Dossier & 4-Stage Tracker -->
+        <aside class="dossier-card" aria-label="Prospect Dossier">
+          <div class="persona-top">
+            <div class="persona-avatar" id="prospectAvatar">SC</div>
+            <div>
+              <h2 class="persona-name" id="prospectName">Prospect Name</h2>
+              <div class="persona-archetype" id="prospectArchetype">Archetype</div>
+            </div>
+          </div>
+
+          <div class="dossier-section">
+            <div class="dossier-label" data-i18n="settingLabel">First-Contact Setting</div>
+            <div id="prospectSettingText">Neighborhood Coffee Shop</div>
+          </div>
+
+          <div class="dossier-section">
+            <div class="dossier-label" data-i18n="backgroundLabel">Background Context</div>
+            <div id="prospectBackgroundText" style="color:var(--text-secondary);"></div>
+          </div>
+
+          <div class="dossier-section">
+            <div class="dossier-label" data-i18n="traitsLabel">Personality Traits</div>
+            <div class="trait-list" id="prospectTraitsContainer"></div>
+          </div>
+
+          <div class="dossier-section">
+            <div class="dossier-label" data-i18n="stageTrackerLabel">4-Stage Conversation Tracker</div>
+            <div class="stage-tracker" id="stageTrackerList">
+              <div class="stage-step active" data-stage="1">
+                <span class="stage-num">1</span>
+                <span id="stageStepText1">First Contact &amp; Rapport</span>
+              </div>
+              <div class="stage-step" data-stage="2">
+                <span class="stage-num">2</span>
+                <span id="stageStepText2">Needs &amp; Business Reveal</span>
+              </div>
+              <div class="stage-step" data-stage="3">
+                <span class="stage-num">3</span>
+                <span id="stageStepText3">Objection Handling</span>
+              </div>
+              <div class="stage-step" data-stage="4">
+                <span class="stage-num">4</span>
+                <span id="stageStepText4">Onboarding Invite</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Full-Height Conversation Log & Response Controls -->
+        <div class="conversation-column">
+          <div class="scene-banner" id="sceneContextBanner"></div>
+
+          <div class="dialogue-stream" id="dialogueStream" aria-live="polite"></div>
+
+          <!-- Stage 4 High-Trust Natural Closing Option Banner -->
+          <div class="closing-ready-banner" id="closingReadyBanner" style="display:none;">
+            <div>
+              <strong data-i18n="closingWindowTitle">Natural Closing Window Reached:</strong>
+              <span data-i18n="closingWindowDesc">You’ve built strong trust in Stage 4. Deliver a clear closing step below—or wrap up now with your earned trust score.</span>
+            </div>
+            <button type="button" class="btn btn-success btn-sm" id="bannerCompleteClosingBtn" data-i18n="wrapUpClosingNow">Wrap Up Closing Now</button>
+          </div>
+
+          <div class="response-panel" id="responseControlPanel">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+              <strong id="responsePromptHeading">Choose Your Next Response:</strong>
+              <span class="badge" id="turnCounterBadge">Turn 1</span>
+            </div>
+
+            <!-- Novice Mode Multiple Choice Container -->
+            <div class="choice-list" id="noviceChoicesContainer"></div>
+
+            <!-- Advanced AI Mode Free-Text Container -->
+            <div class="advanced-composer" id="advancedComposerContainer" style="display:none;">
+              <textarea id="advancedReplyInput" class="textarea-input" rows="3" placeholder="Type your natural conversational response here..."></textarea>
+              <div class="composer-footer">
+                <span class="hint-text" id="advancedModeHint">Evaluated on rapport, transparency, objection handling &amp; non-pushy pacing (±15% max trust change per turn).</span>
+                <button type="button" class="btn btn-primary" id="submitAdvancedReplyBtn" data-i18n="sendReplyBtn">Send Reply</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: END-OF-SESSION ASSESSMENT & RESULTS DASHBOARD -->
+    <section id="resultsView" class="view-section" aria-label="Session Assessment Results">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            <span data-i18n="resultsTitle">End-of-Session Assessment</span>
+          </h2>
+          <span class="badge" id="resultModeTag">Novice Mode</span>
+        </div>
+
+        <div class="results-hero">
+          <div class="results-outcome badge-success" id="resultOutcomeBadge">Closing Complete</div>
+          <div class="results-score-big" id="resultFinalTrust">95%</div>
+          <div style="color:var(--text-secondary); font-size:0.94rem;" id="resultSummaryLine">
+            You built genuine rapport and agreed on a natural, pressure-free next step.
+          </div>
+        </div>
+
+        <div class="stats-strip">
+          <div class="stat-tile">
+            <div class="stat-label" data-i18n="resFinalTrust">Final Trust Score</div>
+            <div class="stat-value" id="resStatTrust">95%</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label" data-i18n="resTurnsTaken">Turns Taken</div>
+            <div class="stat-value" id="resStatTurns">6</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label" data-i18n="resTimeElapsed">Time Elapsed</div>
+            <div class="stat-value" id="resStatTime">03:15</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label" data-i18n="resStageReached">Stage Reached</div>
+            <div class="stat-value" id="resStatStage">4 / 4</div>
+          </div>
+        </div>
+
+        <div class="feedback-columns">
+          <div class="feedback-box">
+            <strong style="color:var(--success);" data-i18n="strengthsHeading">Key Strengths Demonstrated</strong>
+            <ul id="resultStrengthsList"></ul>
+          </div>
+          <div class="feedback-box">
+            <strong style="color:var(--warning);" data-i18n="improvementsHeading">Areas to Refine Next Time</strong>
+            <ul id="resultImprovementsList"></ul>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:20px;">
+          <button type="button" class="btn btn-primary" id="playAgainSameBrandBtn" style="flex:1 1 200px;" data-i18n="playAgainBtn">Practice Another Prospect</button>
+          <button type="button" class="btn btn-secondary" id="backToSetupBtn" style="flex:1 1 180px;" data-i18n="editBrandBtn">Edit Brand &amp; Settings</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL 1: NOVICE SALES COACH POP-UP -->
+  <div class="modal-backdrop" id="coachModal" role="dialog" aria-modal="true" aria-labelledby="coachModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title" id="coachModalTitle">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          <span data-i18n="coachModalTitle">Sales Coach Feedback</span>
+        </h3>
+        <span class="badge" id="coachDeltaBadge">+15% Trust</span>
+      </div>
+      <div class="modal-body">
+        <p style="font-weight:700; margin-top:0;" id="coachHeadline">Strong Rapport Building</p>
+        <p id="coachExplanationText" style="color:var(--text-secondary);"></p>
+        <div style="padding:12px; border-radius:10px; background:var(--bg-surface-alt); border:1px solid var(--border-color); margin-top:12px;">
+          <div style="font-size:0.78rem; font-weight:750; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;" data-i18n="proTipLabel">Pro Coaching Tip</div>
+          <div id="coachTipText" style="font-size:0.9rem;"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="coachContinueBtn" data-i18n="continueConvBtn">Continue Conversation</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: AI KEY CONFIGURATION -->
+  <div class="modal-backdrop" id="keyModal" role="dialog" aria-modal="true" aria-labelledby="keyModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title" id="keyModalTitle">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+          </svg>
+          <span data-i18n="keyModalTitle">Gemini AI Key Settings</span>
+        </h3>
+        <button type="button" class="modal-close-btn" id="closeKeyModalBtn" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-top:0; color:var(--text-secondary);" data-i18n="keyModalDesc">
+          Configure your Google Gemini API key for Advanced AI Mode (gemini-2.5-flash). Stored locally in your browser (localStorage) or pre-filled via ?key= URL parameter.
+        </p>
+        <div class="field-group">
+          <label for="apiKeyInput" class="field-label" data-i18n="apiKeyInputLabel">Gemini API Key</label>
+          <input type="text" id="apiKeyInput" class="text-input" placeholder="Enter Gemini API key..." />
+        </div>
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0;" data-i18n="keyFallbackNote">
+          If offline or if the API times out after 12 seconds, PitchMaster AI automatically switches to its built-in heuristic evaluator so your training session never stalls.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" id="clearKeyBtn" data-i18n="clearKeyBtn">Clear Key</button>
+        <button type="button" class="btn btn-primary btn-sm" id="saveKeyBtn" data-i18n="saveKeyBtn">Save API Key</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: SESSION HISTORY & PROGRESS ANALYTICS -->
+  <div class="modal-backdrop" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title" id="historyModalTitle">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+          <span data-i18n="historyModalTitle">Session History &amp; Trends</span>
+        </h3>
+        <button type="button" class="modal-close-btn" id="closeHistoryModalBtn" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body" id="historyModalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger-outline btn-sm" id="clearHistoryBtn" data-i18n="clearHistoryBtn">Clear History</button>
+        <button type="button" class="btn btn-primary btn-sm" id="closeHistoryFooterBtn" data-i18n="doneBtn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: CUSTOM ALERT / CONFIRMATION DIALOG -->
+  <div class="modal-backdrop" id="alertModal" role="dialog" aria-modal="true" aria-labelledby="alertModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title" id="alertModalTitle">Notice</h3>
+        <button type="button" class="modal-close-btn" id="closeAlertModalBtn" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="alertModalMessage" style="margin:0; color:var(--text-secondary);"></p>
+      </div>
+      <div class="modal-footer" id="alertModalFooter">
+        <button type="button" class="btn btn-primary btn-sm" id="alertOkBtn">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const DEFAULT_PREFILLED_KEY = 'AQ.Ab8RN6Lej1G2ieNu3kI2drXM6Zy_VZiY5wD2t0IXj8EAH3CZew';
+      const STORAGE_KEYS = {
+        BRAND_EN: 'pitchmaster_brand_en_v3',
+        BRAND_ZH: 'pitchmaster_brand_zh_v3',
+        API_KEY: 'pitchmaster_gemini_key_v3',
+        HISTORY: 'pitchmaster_history_v3',
+        LANG: 'pitchmaster_lang_v3'
+      };
+
+      const UI_STRINGS = {
+        en: {
+          pageTitle: 'PitchMaster AI — Direct Sales & Network Marketing Simulator',
+          appTitle: 'PitchMaster AI',
+          appSubtitle: 'Direct Sales & Network Marketing Training Simulator',
+          navSetup: 'Setup & Stats',
+          navHistory: 'History',
+          navKey: 'AI Key',
+          readinessTitle: 'Trainee Readiness & Track Record',
+          viewFullHistory: 'View Full History',
+          statSessions: 'Sessions Completed',
+          statWins: 'Successful Onboardings',
+          statAvgTrust: 'Average Final Trust',
+          statBestTrust: 'Best Trust Score',
+          step1Title: 'Step 1: Brand & Offer Configuration',
+          step1Desc: 'Customize your direct sales brand, mission, and product lineup—or load a starter industry profile in one click.',
+          samplePresetsLabel: 'Sample Presets:',
+          presetOptBotanical: 'Botanical Wellness — AuraBotanica',
+          presetOptEnergy: 'Smart Energy & Tech — VoltGrid Home',
+          presetOptSkincare: 'Clinical Skincare — DermaPure Lab',
+          loadSampleBtn: 'Load Sample',
+          companyNameLabel: 'Company Name',
+          compModelLabel: 'Business Model & Disclosure Angle',
+          missionLabel: 'Business Mission & Value Proposition',
+          productsLabel: 'Products & Starter Packages',
+          addProductBtn: 'Add Product / Package',
+          prodNamePlaceholder: 'Product / Package Name',
+          prodPricePlaceholder: 'Price (e.g., $49)',
+          prodDescPlaceholder: 'Key benefit or what is included',
+          removeBtn: 'Remove',
+          step2Title: 'Step 2: Select Training Mode',
+          noviceTitle: 'Novice Mode',
+          noviceBadge: 'Guided Choices',
+          noviceDesc: 'Choose among 4 realistic dialogue options per turn and receive instant Sales Coach pop-ups explaining trust shifts, objection reframing, and closing cues.',
+          advancedTitle: 'Advanced AI Mode',
+          advancedBadge: 'Free-Text Live AI',
+          advancedDesc: 'Write your own conversational replies in real time. Evaluated by Gemini AI (gemini-2.5-flash) with automatic offline heuristic fallback.',
+          aiBannerStrong: 'Gemini AI Evaluation Ready:',
+          configureKeyBtn: 'Configure AI Key',
+          keyActiveText: (masked) => `Key active (${masked}). Ready for live Gemini 2.5 Flash evaluation.`,
+          keyMissingText: 'No API key set—will use built-in intelligent local evaluator unless you add a key.',
+          startSimBtn: 'Start First-Contact Simulation',
+          trustMeterLabel: 'Onboarding Trust Meter',
+          stagePrefix: 'Stage',
+          closingWindowOpen: (pct) => `Closing window open (${pct}% trust) • Or 100% max`,
+          neededToOnboard: (rem) => `${rem}% needed to onboard (100%)`,
+          completeClosingBtn: 'Complete Closing & Score',
+          endInteractionBtn: 'End Interaction',
+          settingLabel: 'First-Contact Setting',
+          backgroundLabel: 'Background Context',
+          traitsLabel: 'Personality Traits',
+          stageTrackerLabel: '4-Stage Conversation Tracker',
+          stages: {
+            1: 'First Contact & Rapport',
+            2: 'Needs & Business Reveal',
+            3: 'Objection Handling',
+            4: 'Onboarding Invite'
+          },
+          sceneBannerHtml: (loc, scene, name, brand) =>
+            `<strong>Real-World Setting (${escapeHtml(loc)}):</strong> ${escapeHtml(scene)} <em>${escapeHtml(name)} has zero prior awareness of ${escapeHtml(brand)}.</em>`,
+          firstContactMeta: 'First Contact Opening',
+          youSpeaker: 'You',
+          closingWindowTitle: 'Natural Closing Window Reached:',
+          closingWindowDesc: 'You’ve built strong trust in Stage 4. Deliver a clear closing step below—or wrap up now with your earned trust score.',
+          wrapUpClosingNow: 'Wrap Up Closing Now',
+          promptClosing: 'Choose Your Final Closing Step:',
+          promptNext: 'Choose Your Next Response:',
+          promptAdvClosing: 'Write Your Closing Step (or Click Wrap Up Closing Now):',
+          promptAdvNext: 'Write Your Conversational Reply:',
+          turnLabel: (t) => `Turn ${t}`,
+          advPlaceholder: 'Type your natural conversational response here...',
+          advHint: 'Evaluated on rapport, transparency, objection handling & non-pushy pacing (±15% max trust change per turn).',
+          sendReplyBtn: 'Send Reply',
+          evaluatingBtn: 'Evaluating...',
+          resultsTitle: 'End-of-Session Assessment',
+          resFinalTrust: 'Final Trust Score',
+          resTurnsTaken: 'Turns Taken',
+          resTimeElapsed: 'Time Elapsed',
+          resStageReached: 'Stage Reached',
+          strengthsHeading: 'Key Strengths Demonstrated',
+          improvementsHeading: 'Areas to Refine Next Time',
+          playAgainBtn: 'Practice Another Prospect',
+          editBrandBtn: 'Edit Brand & Settings',
+          coachModalTitle: 'Sales Coach Feedback',
+          proTipLabel: 'Pro Coaching Tip',
+          continueConvBtn: 'Continue Conversation',
+          trustBadgeText: (d) => `${d >= 0 ? '+' : ''}${d}% Trust`,
+          keyModalTitle: 'Gemini AI Key Settings',
+          keyModalDesc: 'Configure your Google Gemini API key for Advanced AI Mode (gemini-2.5-flash). Stored locally in your browser (localStorage) or pre-filled via ?key= URL parameter.',
+          apiKeyInputLabel: 'Gemini API Key',
+          apiKeyInputPlaceholder: 'Enter Gemini API key...',
+          keyFallbackNote: 'If offline or if the API times out after 12 seconds, PitchMaster AI automatically switches to its built-in heuristic evaluator so your training session never stalls.',
+          clearKeyBtn: 'Clear Key',
+          saveKeyBtn: 'Save API Key',
+          historyModalTitle: 'Session History & Trends',
+          historyEmpty: 'No simulation sessions recorded yet. Complete a training run to track your trust scores and coaching progress over time.',
+          clearHistoryBtn: 'Clear History',
+          doneBtn: 'Done',
+          noticeTitle: 'Notice',
+          okBtn: 'OK',
+          emptyReplyTitle: 'Empty Reply',
+          emptyReplyMsg: 'Please enter your conversational response before sending.',
+          leaveSessionTitle: 'Leave Active Simulation?',
+          leaveSessionMsg: 'Returning to Setup & Stats will end your current simulation session.',
+          leaveSessionConfirm: 'Leave Session',
+          cancelBtn: 'Cancel',
+          clearHistTitle: 'Clear Session History?',
+          clearHistMsg: 'This will permanently remove all saved session scores and progress metrics from this browser.',
+          clearHistConfirm: 'Clear All',
+          endEarlyTitle: 'End Interaction Now?',
+          endEarlyMsg: 'Conclude this session now and evaluate your performance based on your current trust score?',
+          endEarlyConfirm: 'Conclude & Score',
+          modeNoviceLabel: 'Novice Mode',
+          modeAdvancedLabel: 'Advanced AI Mode',
+          modeHistNovice: 'Novice',
+          modeHistAdvanced: 'Advanced AI',
+          defaultStrength: 'Maintained professional composure during a real-world first-contact scenario',
+          defaultImprovement: 'Continue practicing tailored follow-up questions for varied prospect archetypes'
+        },
+        zh: {
+          pageTitle: 'PitchMaster AI — 直销与社交新零售实战模拟器',
+          appTitle: 'PitchMaster AI',
+          appSubtitle: '直销与社交新零售沟通实战训练模拟器',
+          navSetup: '品牌设置与统计',
+          navHistory: '历史记录',
+          navKey: 'AI 密钥',
+          readinessTitle: '学员准备度与历史战绩',
+          viewFullHistory: '查看完整记录',
+          statSessions: '已完成场次',
+          statWins: '成功转化/成交',
+          statAvgTrust: '平均最终信任度',
+          statBestTrust: '最高信任度',
+          step1Title: '第一步：品牌与产品方案设置',
+          step1Desc: '自定义您的品牌名称、使命价值主张与产品/入门组合，或一键加载行业示例方案。',
+          samplePresetsLabel: '示例方案：',
+          presetOptBotanical: '草本健康 — 馨植 AuraBotanica',
+          presetOptEnergy: '智慧能源与科技 — 伏格智家 VoltGrid',
+          presetOptSkincare: '临床修护护肤 — 肤研纯净 DermaPure',
+          loadSampleBtn: '加载示例',
+          companyNameLabel: '公司 / 品牌名称',
+          compModelLabel: '商业模式与透明说明方式',
+          missionLabel: '企业使命与核心价值主张',
+          productsLabel: '产品与入门礼包',
+          addProductBtn: '添加产品 / 礼包',
+          prodNamePlaceholder: '产品或礼包名称',
+          prodPricePlaceholder: '价格（如 ¥299 / $49）',
+          prodDescPlaceholder: '核心功效或包含内容',
+          removeBtn: '删除',
+          step2Title: '第二步：选择训练模式',
+          noviceTitle: '新手引导模式',
+          noviceBadge: '四选一情景',
+          noviceDesc: '每回合提供 4 个贴近实战的回应选项，选后弹出销售教练点评，解析信任度变化、异议化解与成交节奏。',
+          advancedTitle: '进阶 AI 模式',
+          advancedBadge: '自由输入实时 AI',
+          advancedDesc: '自由输入您的自然对话回应，由 Gemini AI（gemini-2.5-flash）实时评估；离线或超时自动切换本地智能评估。',
+          aiBannerStrong: 'Gemini AI 评估已就绪：',
+          configureKeyBtn: '配置 AI 密钥',
+          keyActiveText: (masked) => `密钥已生效（${masked}），可进行 Gemini 2.5 Flash 实时评估。`,
+          keyMissingText: '未配置密钥——将使用内置本地智能评估器（也可随时填写密钥）。',
+          startSimBtn: '开始初次破冰模拟',
+          trustMeterLabel: '入驻/成交信任度',
+          stagePrefix: '阶段',
+          closingWindowOpen: (pct) => `已进入自然收口窗口（信任度 ${pct}%）• 或冲刺 100%`,
+          neededToOnboard: (rem) => `距离 100% 满分信任还差 ${rem}%`,
+          completeClosingBtn: '完成收口并结算',
+          endInteractionBtn: '结束对话',
+          settingLabel: '初次相遇场景',
+          backgroundLabel: '人物背景',
+          traitsLabel: '性格特质',
+          stageTrackerLabel: '四阶段对话进度追踪',
+          stages: {
+            1: '初次破冰与建立连接',
+            2: '需求挖掘与事业坦诚说明',
+            3: '常见与深层异议化解',
+            4: '无压邀约与自然收口'
+          },
+          sceneBannerHtml: (loc, scene, name, brand) =>
+            `<strong>现实场景（${escapeHtml(loc)}）：</strong>${escapeHtml(scene)} <em>${escapeHtml(name)} 此前对 ${escapeHtml(brand)} 一无所知。</em>`,
+          firstContactMeta: '初次破冰开场',
+          youSpeaker: '你',
+          closingWindowTitle: '已进入自然收口阶段：',
+          closingWindowDesc: '你在第四阶段已建立较高信任。请选择一个自然低压力的收口回应，或直接按当前已获信任度结算。',
+          wrapUpClosingNow: '立即完成收口',
+          promptClosing: '请选择你的收口回应：',
+          promptNext: '请选择你的下一句回应：',
+          promptAdvClosing: '请输入你的收口回应（或点击“立即完成收口”）：',
+          promptAdvNext: '请输入你的自然对话回应：',
+          turnLabel: (t) => `第 ${t} 轮`,
+          advPlaceholder: '输入你自然、真诚的对话回应...',
+          advHint: '从连接感、坦诚度、异议处理与低压力节奏评估（单轮信任度变化严格限制在 ±15% 以内）。',
+          sendReplyBtn: '发送回应',
+          evaluatingBtn: '评估中...',
+          resultsTitle: '本局训练评估报告',
+          resFinalTrust: '最终信任得分',
+          resTurnsTaken: '对话轮数',
+          resTimeElapsed: '用时',
+          resStageReached: '到达阶段',
+          strengthsHeading: '本局亮点表现',
+          improvementsHeading: '下次可提升方向',
+          playAgainBtn: '换一位潜在客户再练',
+          editBrandBtn: '返回修改品牌与设置',
+          coachModalTitle: '销售教练实时点评',
+          proTipLabel: '教练实战建议',
+          continueConvBtn: '继续对话',
+          trustBadgeText: (d) => `信任度 ${d >= 0 ? '+' : ''}${d}%`,
+          keyModalTitle: 'Gemini AI 密钥设置',
+          keyModalDesc: '配置用于进阶 AI 模式（gemini-2.5-flash）的 Google Gemini API 密钥。支持本地浏览器存储（localStorage）或通过 ?key= 网址参数自动填入。',
+          apiKeyInputLabel: 'Gemini API 密钥',
+          apiKeyInputPlaceholder: '输入 Gemini API 密钥...',
+          keyFallbackNote: '若处于离线状态或请求超过 12 秒超时，系统会自动切换至内置本地评估器，确保训练不中断。',
+          clearKeyBtn: '清除密钥',
+          saveKeyBtn: '保存密钥',
+          historyModalTitle: '历史训练记录与趋势',
+          historyEmpty: '暂无训练记录。完成一场模拟训练后，这里会记录您的信任度得分与进步趋势。',
+          clearHistoryBtn: '清空记录',
+          doneBtn: '完成',
+          noticeTitle: '提示',
+          okBtn: '确定',
+          emptyReplyTitle: '内容为空',
+          emptyReplyMsg: '请先输入你的对话回应再发送。',
+          leaveSessionTitle: '离开当前模拟？',
+          leaveSessionMsg: '返回“品牌设置与统计”将结束当前正在进行的对话模拟。',
+          leaveSessionConfirm: '确认离开',
+          cancelBtn: '取消',
+          clearHistTitle: '清空历史记录？',
+          clearHistMsg: '这将永久删除本浏览器中保存的所有历史训练得分与统计数据。',
+          clearHistConfirm: '确认清空',
+          endEarlyTitle: '提前结束对话？',
+          endEarlyMsg: '现在结束本局对话，并以当前已获得的信任度作为最终得分进行评估？',
+          endEarlyConfirm: '结束并结算',
+          modeNoviceLabel: '新手引导模式',
+          modeAdvancedLabel: '进阶 AI 模式',
+          modeHistNovice: '新手模式',
+          modeHistAdvanced: '进阶 AI',
+          defaultStrength: '在初次相遇的真实场景中保持了沉稳、礼貌的沟通状态',
+          defaultImprovement: '针对不同性格的潜在客户，继续练习更有针对性的低压力跟进提问'
+        }
+      };
+
+      const BRAND_PRESETS = {
+        en: {
+          botanical: {
+            companyName: 'AuraBotanica',
+            compensationStyle: 'Direct customer social retail + optional brand partner referrals',
+            mission: 'Clean, traceable adaptogenic wellness formulas crafted for busy professionals and parents—backed by transparent ingredient testing and zero mandatory inventory quotas.',
+            products: [
+              { name: 'Adaptogen Calm Drops', price: '$48', desc: 'Daily stress-balance tincture with ashwagandha & L-theanine' },
+              { name: 'Clean Greens Daily Stick Packs', price: '$62', desc: '30 single-serve organic greens & digestive enzyme packets' },
+              { name: 'Wellness Partner Starter Kit', price: '$149', desc: 'Full product sampler + digital storefront & mentorship onboarding' }
+            ]
+          },
+          energy: {
+            companyName: 'VoltGrid Home',
+            compensationStyle: 'Residential clean-energy referrals + independent consultant bonuses',
+            mission: 'Helping homeowners cut peak utility bills with smart energy monitors and portable backup power—no door-to-door pressure or upfront stock purchases.',
+            products: [
+              { name: 'VoltSense Smart Breaker Monitor', price: '$129', desc: 'Real-time appliance energy tracker & bill-reduction app' },
+              { name: 'VoltMini Portable Power Station', price: '$349', desc: 'Compact LiFePO4 home office & outage backup battery' },
+              { name: 'Energy Advisor Launch Kit', price: '$199', desc: 'Demo monitor unit + home audit toolkit & partner portal' }
+            ]
+          },
+          skincare: {
+            companyName: 'DermaPure Lab',
+            compensationStyle: 'Clinical skincare subscriptions + optional aesthetic consultant commissions',
+            mission: 'Dermatologist-formulated barrier-repair skincare that simplifies daily routines into three gentle steps—with transparent clinical results and customer-first subscriptions.',
+            products: [
+              { name: 'Ceramide Barrier Cleanser', price: '$36', desc: 'pH-balanced fragrance-free hydrating facial cleanser' },
+              { name: 'Peptide Renewal Serum', price: '$68', desc: 'Targeted elasticity & hydration complex for sensitive skin' },
+              { name: 'Clinical Studio Starter Kit', price: '$165', desc: 'Full 3-step regimen + travel sample sachets for sharing' }
+            ]
+          }
+        },
+        zh: {
+          botanical: {
+            companyName: '馨植 AuraBotanica',
+            compensationStyle: '透明零售分享 + 自主选择是否参与推荐合作',
+            mission: '专为忙碌职场人与父母打造的草本适应原健康方案，成分可溯源、检测透明，绝不强制囤货或压货。',
+            products: [
+              { name: '草本舒缓滴剂', price: '¥268', desc: '南非醉茄与茶氨酸复配，帮助缓解日常紧绷状态' },
+              { name: '每日轻盈绿植条包', price: '¥328', desc: '30 条独立便携装，融合有机绿植与膳食纤维' },
+              { name: '健康顾问体验礼包', price: '¥799', desc: '核心产品体验装 + 线上分享工具与自主节奏指导' }
+            ]
+          },
+          energy: {
+            companyName: '伏格智家 VoltGrid',
+            compensationStyle: '家用节能方案分享 + 独立顾问推荐奖励',
+            mission: '通过智能用电监测与便携储能方案帮家庭理清用电开销，拒绝强推与强制进货，一切以真实需求为先。',
+            products: [
+              { name: '智能家庭用电监测仪', price: '¥599', desc: '可视化追踪家电耗电曲线，辅助优化日常用电习惯' },
+              { name: '户外与应急便携电源', price: '¥1,599', desc: '磷酸铁锂电芯设计，适合露营、移动办公与备用用电' },
+              { name: '能源顾问起步套装', price: '¥999', desc: '演示样机 + 家庭用电对比清单与数字化资料包' }
+            ]
+          },
+          skincare: {
+            companyName: '肤研纯净 DermaPure',
+            compensationStyle: '温和护肤复购分享 + 自由参与顾问分享计划',
+            mission: '将繁琐护肤简化为三步屏障修护方案，配方温和透明，先看重真实肤感再谈长期分享。',
+            products: [
+              { name: '神经酰胺修护洁面乳', price: '¥188', desc: '贴近肌肤弱酸环境，无香精添加，洗后不紧绷' },
+              { name: '多肽紧致修护精华', price: '¥368', desc: '针对换季干燥与弹性下降，质地清透易吸收' },
+              { name: '护肤分享起步体验装', price: '¥820', desc: '三步基础组合 + 便携试用装，方便先自用体验' }
+            ]
+          }
+        }
+      };
+
+      const FIRST_CONTACT_SETTINGS = {
+        en: [
+          {
+            location: 'Neighborhood Specialty Coffee Shop',
+            scene: 'You are waiting near the espresso pickup counter at a quiet neighborhood café when you strike up a friendly conversation while grabbing napkins and lids.'
+          },
+          {
+            location: 'Elementary School PTA Mixer',
+            scene: 'You are standing near the refreshment table at an evening school community mixer, chatting casually before the announcements begin.'
+          },
+          {
+            location: 'Local Fitness & Pilates Studio Lobby',
+            scene: 'You just finished a morning group class and are filling your water bottle in the studio lobby when the person next to you comments on the workout.'
+          },
+          {
+            location: 'Community Entrepreneurship & Maker Workshop',
+            scene: 'During a mid-morning coffee break at a local community workshop, you and another attendee share a high-top table.'
+          }
+        ],
+        zh: [
+          {
+            location: '社区精品咖啡馆吧台旁',
+            scene: '你正站在安静的社区咖啡馆取餐台旁等咖啡，顺手拿取杯盖和纸巾时与旁边的人自然聊了起来。'
+          },
+          {
+            location: '学校家长交流茶歇区',
+            scene: '晚上学校家长交流活动还没正式开始，你正站在茶歇桌旁，和身边的家长轻松闲聊。'
+          },
+          {
+            location: '社区健身与普拉提工作室休息区',
+            scene: '刚结束一节晨间团课，你正在休息区接水，旁边的人顺口聊起刚才训练的感受。'
+          },
+          {
+            location: '社区创意与创业沙龙茶歇角',
+            scene: '上午沙龙茶歇期间，你和另一位参会者在吧台高桌旁拼桌休息，顺便聊了几句。'
+          }
+        ]
+      };
+
+      const PERSONA_TEMPLATES = {
+        en: [
+          {
+            archetype: 'The Skeptical Analyst',
+            names: ['Marcus Vance', 'Claire Bennett', 'Devon Patel', 'Hannah Cho'],
+            background: 'Works in operations and data auditing; researches every purchase thoroughly and dislikes vague claims or hype.',
+            traits: ['Detail-Oriented', 'Allergic to Hype', 'Values Clear Numbers'],
+            openingLines: [
+              '"Whew, this place is packed today—I swear my morning caffeine is the only thing keeping my spreadsheets in line. Are you from around this neighborhood?"',
+              '"Nice to meet you! I’m just catching a breather between back-to-back calls. What brings you out here today?"'
+            ],
+            commonObjection: '"I’ll be honest—whenever I hear network marketing or direct sales, I immediately wonder if the pricing is inflated to pay uplines or if people get stuck buying inventory."',
+            uncommonObjection: '"Show me the actual unit value first: if there were zero referral commissions attached, would regular customers still reorder this purely on product merit?"'
+          },
+          {
+            archetype: 'The Busy Parent',
+            names: ['Elena Morales', 'Jordan Brooks', 'Priya Nair', 'Rachel Kim'],
+            background: 'Balances a full-time job with two school-aged kids’ activities; fiercely protective of limited free time and energy.',
+            traits: ['Time-Starved', 'Warm & Practical', 'Dislikes Rigid Quotas'],
+            openingLines: [
+              '"Hi there! I feel like I’ve been running non-stop since 6 AM between school drop-offs and errands. How’s your week going so far?"',
+              '"Hey! Always nice to see a friendly face here. I’m grabbing five minutes of quiet before afternoon pickup—do you come here often?"'
+            ],
+            commonObjection: '"That sounds interesting, honestly, but my calendar is already stretched thin. I couldn’t take on anything that requires nightly Zoom calls or chasing quotas."',
+            uncommonObjection: '"How realistic is it for someone with only two or three spare hours a week to actually see value without feeling guilty for missing team events?"'
+          },
+          {
+            archetype: 'The Burned-Out Former Rep',
+            names: ['Carlos Vega', 'Tanya Jenkins', 'Derek Hoffman', 'Nicole Alvarez'],
+            background: 'Joined a direct sales company three years ago, felt pressured to message old high school acquaintances, and quit frustrated.',
+            traits: ['Cautious', 'Knows Industry Jargon', 'Values Authenticity'],
+            openingLines: [
+              '"Hey, how’s it going? I’m just grabbing a quick drink before heading back to work. What kind of work keeps you busy these days?"',
+              '"Hi! Good seeing another regular here. I was just taking a quick break from my laptop—how’s your day treating you?"'
+            ],
+            commonObjection: '"I’ve actually been in a direct sales company before, and I hated the pressure to spam friends and family or buy monthly starter packs just to stay active."',
+            uncommonObjection: '"What happens if someone tries the products or joins and decides after 30 days it’s not for them—is there an easy exit without awkward guilt trips?"'
+          },
+          {
+            archetype: 'The Budget-Conscious Pragmatist',
+            names: ['Samir Kulkarni', 'Bethany Grant', 'Owen Gallagher', 'Maya Lin'],
+            background: 'Tracks household expenses carefully; open to practical solutions that save money or earn modest side income without upfront risk.',
+            traits: ['Cost-Conscious', 'Down-to-Earth', 'Step-by-Step Thinker'],
+            openingLines: [
+              '"Hey there! Everything seems to cost twice as much lately, doesn’t it? Still, hard to beat a good spot like this. Are you local?"',
+              '"Hi! I’m just winding down for a few minutes before heading home. What brought you out today?"'
+            ],
+            commonObjection: '"I’m pretty careful with where every dollar goes right now, so I’m cautious about pricey starter kits or recurring subscriptions."',
+            uncommonObjection: '"Can someone start purely as a regular single-item customer to test whether it actually earns its keep before ever considering a bundle?"'
+          },
+          {
+            archetype: 'The Social Connector',
+            names: ['Chloe Sullivan', 'Andre Baptiste', 'Kendra Wallace', 'Lucas Meyer'],
+            background: 'Active in local clubs and loves sharing genuinely great finds with friends, provided it never feels transactional or pushy.',
+            traits: ['Community-Minded', 'Reputation-Protective', 'Relationship-First'],
+            openingLines: [
+              '"Hi! I love the energy in here today—I’m always bumping into neighbors and local folks. Have you been coming here long?"',
+              '"Hey there! Nice running into you. I was just chatting with a friend about local community events—what do you enjoy doing around town?"'
+            ],
+            commonObjection: '"I love recommending things I genuinely use, but I would never want my friends to feel like I’m pitching them every time we grab coffee."',
+            uncommonObjection: '"How do you share something like this naturally in real life without turning every casual hangout into a sales conversation?"'
+          }
+        ],
+        zh: [
+          {
+            archetype: '理性审慎的分析型',
+            names: ['林明轩', '陈思颖', '周子航', '许嘉雯'],
+            background: '从事运营与数据分析工作，做决定前习惯看清逻辑与真实价值，反感空洞口号和夸大承诺。',
+            traits: ['看重细节逻辑', '排斥夸大话术', '重视真实价值'],
+            openingLines: [
+              '“呼，今天这儿人真不少，全靠这杯咖啡撑着脑子理报表呢。你也住这附近吗？”',
+              '“你好呀！趁着两场会议中间喘口气，你今天过来是办事还是顺路休息？”'
+            ],
+            commonObjection: '“说实话，一听到直销或社交分销，我第一反应就是产品溢价会不会很高，或者是不是得靠囤货、拉人头才能回本。”',
+            uncommonObjection: '“如果撇开任何推荐奖励不谈，单看产品本身和定价，普通消费者平时会愿意靠真实口碑自己复购吗？”'
+          },
+          {
+            archetype: '时间紧迫的忙碌家长',
+            names: ['张雨晴', '李建宇', '孙雅婷', '黄俊杰'],
+            background: '兼顾全职工作与两个孩子的日常接送和课外安排，时间碎片化，非常抗拒硬性打卡和占用休息时间。',
+            traits: ['时间宝贵', '温和务实', '反感硬性考核'],
+            openingLines: [
+              '“你好！从早上六点接送孩子到现在就没停过，你这周过得还顺利吗？”',
+              '“嗨！难得有几分钟安静坐下来喘口气，你平时也常来这边吗？”'
+            ],
+            commonObjection: '“听起来还挺有意思的，不过我每天日程排得太满，真没精力参加每晚线上会议，也扛不住业绩考核。”',
+            uncommonObjection: '“如果一个人每周只能抽出两三个零散小时，不用被迫参加各种会议，也能自然了解或体验吗？”'
+          },
+          {
+            archetype: '曾有顾虑的前从业者',
+            names: ['赵凯文', '刘晓彤', '吴致远', '郑佳宁'],
+            background: '几年前尝试过类似模式，曾因群发消息给熟人感到尴尬、体验不佳而离开，因此格外看重真诚与边界感。',
+            traits: ['边界感强', '熟悉行业套路', '看重真诚度'],
+            openingLines: [
+              '“你好，顺路买杯喝的再回去忙工作。你平时主要做哪方面的工作？”',
+              '“嗨，刚离开电脑透透气，今天状态怎么样？”'
+            ],
+            commonObjection: '“我以前也接触过类似行业，最受不了为了冲业绩去骚扰亲友，或者每个月非得买礼包保资格的那种压力。”',
+            uncommonObjection: '“如果先体验或了解一阵子，发现和自己节奏不合，退出或暂停会不会有很强的心理负担或推销纠缠？”'
+          },
+          {
+            archetype: '精打细算的务实派',
+            names: ['王家豪', '杨美玲', '徐浩然', '罗子涵'],
+            background: '家庭开支记账清晰，对花钱很谨慎，但对能省心、性价比清晰、没有隐形门槛的方案愿意理性了解。',
+            traits: ['预算清醒', '接地气', '循序渐进'],
+            openingLines: [
+              '“你好，现在日常开销样样都在算账，不过这儿环境确实挺舒服的。你住附近吗？”',
+              '“嗨，坐一会儿准备回家了，你今天怎么过来的？”'
+            ],
+            commonObjection: '“我现在每一笔开销都会仔细掂量，对动辄几千块的入门包或者自动续订扣费特别谨慎。”',
+            uncommonObjection: '“能不能先从单件日常产品试起，觉得确实划算、合用，再考虑其他选择？”'
+          },
+          {
+            archetype: '重视人际口碑的社交达人',
+            names: ['苏婉仪', '郭宇辰', '梁心怡', '宋嘉诚'],
+            background: '喜欢参加兴趣社群和朋友聚会，乐意分享真正好用的东西，但绝不希望朋友觉得每次见面都在被推销。',
+            traits: ['重情义', '爱惜羽毛', '自然分享'],
+            openingLines: [
+              '“你好！今天这儿氛围真不错，经常能碰见熟人或街坊，你来很久了吗？”',
+              '“嗨，刚好和朋友聊起周末的线下活动，你平时喜欢怎么放松？”'
+            ],
+            commonObjection: '“我自己用得好的东西确实愿意顺嘴分享，但我特别在意朋友感受，不想每次约喝咖啡都像在推销。”',
+            uncommonObjection: '“在真实生活里，怎么做到自然聊起而不让聚会变味、让人觉得有压力？”'
+          }
+        ]
+      };
+
+      const state = {
+        lang: 'en',
+        activeView: 'setup',
+        mode: 'novice',
+        geminiApiKey: DEFAULT_PREFILLED_KEY,
+        brandByLang: {
+          en: JSON.parse(JSON.stringify(BRAND_PRESETS.en.botanical)),
+          zh: JSON.parse(JSON.stringify(BRAND_PRESETS.zh.botanical))
+        },
+        history: [],
+        session: null,
+        pendingCoachCallback: null,
+        timerInterval: null
+      };
+
+      function t(key, ...args) {
+        const dict = UI_STRINGS[state.lang] || UI_STRINGS.en;
+        const val = dict[key];
+        if (typeof val === 'function') return val(...args);
+        return val !== undefined ? val : (UI_STRINGS.en[key] || key);
+      }
+
+      function getActiveBrand() {
+        return state.brandByLang[state.lang] || state.brandByLang.en;
+      }
+
+      function getUrlParamKey() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const keyFromUrl = params.get('key');
+          return keyFromUrl && keyFromUrl.trim() ? keyFromUrl.trim() : '';
+        } catch (err) {
+          return '';
+        }
+      }
+
+      function loadPersistedState() {
+        try {
+          const savedLang = localStorage.getItem(STORAGE_KEYS.LANG);
+          if (savedLang === 'zh' || savedLang === 'en') {
+            state.lang = savedLang;
+          }
+        } catch (err) {
+          console.warn('Could not load language setting:', err);
+        }
+
+        ['en', 'zh'].forEach((lng) => {
+          const storageKey = lng === 'zh' ? STORAGE_KEYS.BRAND_ZH : STORAGE_KEYS.BRAND_EN;
+          try {
+            const savedBrand = localStorage.getItem(storageKey);
+            if (savedBrand) {
+              const parsed = JSON.parse(savedBrand);
+              if (parsed && parsed.companyName && Array.isArray(parsed.products) && parsed.products.length > 0) {
+                state.brandByLang[lng] = parsed;
+              }
+            }
+          } catch (err) {
+            console.warn('Could not load saved brand for', lng, err);
+          }
+        });
+
+        try {
+          const urlKey = getUrlParamKey();
+          const storedKey = localStorage.getItem(STORAGE_KEYS.API_KEY);
+          if (urlKey) {
+            state.geminiApiKey = urlKey;
+          } else if (storedKey !== null && storedKey.trim() !== '') {
+            state.geminiApiKey = storedKey.trim();
+          } else {
+            state.geminiApiKey = DEFAULT_PREFILLED_KEY;
+          }
+        } catch (err) {
+          state.geminiApiKey = getUrlParamKey() || DEFAULT_PREFILLED_KEY;
+        }
+
+        try {
+          const savedHistory = localStorage.getItem(STORAGE_KEYS.HISTORY);
+          if (savedHistory) {
+            const parsedHist = JSON.parse(savedHistory);
+            if (Array.isArray(parsedHist)) {
+              state.history = parsedHist;
+            }
+          }
+        } catch (err) {
+          state.history = [];
+        }
+      }
+
+      function saveLanguageToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.LANG, state.lang);
+        } catch (err) {
+          console.warn('Language persistence failed:', err);
+        }
+      }
+
+      function saveBrandToStorage() {
+        const storageKey = state.lang === 'zh' ? STORAGE_KEYS.BRAND_ZH : STORAGE_KEYS.BRAND_EN;
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(getActiveBrand()));
+        } catch (err) {
+          console.warn('Brand persistence failed:', err);
+        }
+      }
+
+      function saveApiKeyToStorage(keyVal) {
+        state.geminiApiKey = (keyVal || '').trim();
+        try {
+          localStorage.setItem(STORAGE_KEYS.API_KEY, state.geminiApiKey);
+        } catch (err) {
+          console.warn('API key persistence failed:', err);
+        }
+        updateKeyIndicators();
+      }
+
+      function saveHistoryToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
+        } catch (err) {
+          console.warn('History persistence failed:', err);
+        }
+        updateStatsAndHistoryBadges();
+      }
+
+      function clampDelta(delta) {
+        const num = Number(delta) || 0;
+        return Math.max(-15, Math.min(15, Math.round(num)));
+      }
+
+      function clampTrust(val) {
+        return Math.max(0, Math.min(100, Math.round(val)));
+      }
+
+      function formatSeconds(totalSeconds) {
+        const safe = Math.max(0, Math.floor(totalSeconds));
+        const mins = String(Math.floor(safe / 60)).padStart(2, '0');
+        const secs = String(safe % 60).padStart(2, '0');
+        return `${mins}:${secs}`;
+      }
+
+      function pickRandom(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function normalizeDialogueText(str) {
+        return String(str || '')
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function pickUniqueNonRepeating(candidates, recentList, fallbackText) {
+        const unused = candidates.filter((c) => !recentList.includes(c));
+        const chosen = unused.length > 0 ? pickRandom(unused) : pickRandom(candidates);
+        recentList.push(chosen);
+        if (recentList.length > 10) recentList.shift();
+        return chosen || fallbackText;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function applyLanguageToStaticUI() {
+        document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+        document.title = t('pageTitle');
+        document.getElementById('languageSelect').value = state.lang;
+
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          const translated = t(key);
+          if (typeof translated === 'string') {
+            el.textContent = translated;
+          }
+        });
+
+        document.getElementById('presetOptBotanical').textContent = t('presetOptBotanical');
+        document.getElementById('presetOptEnergy').textContent = t('presetOptEnergy');
+        document.getElementById('presetOptSkincare').textContent = t('presetOptSkincare');
+
+        document.getElementById('stageStepText1').textContent = t('stages')[1];
+        document.getElementById('stageStepText2').textContent = t('stages')[2];
+        document.getElementById('stageStepText3').textContent = t('stages')[3];
+        document.getElementById('stageStepText4').textContent = t('stages')[4];
+
+        document.getElementById('advancedReplyInput').placeholder = t('advPlaceholder');
+        document.getElementById('advancedModeHint').textContent = t('advHint');
+        document.getElementById('apiKeyInput').placeholder = t('apiKeyInputPlaceholder');
+        document.getElementById('alertOkBtn').textContent = t('okBtn');
+
+        updateKeyIndicators();
+        setTrainingMode(state.mode);
+      }
+
+      function switchView(viewName) {
+        state.activeView = viewName;
+        document.getElementById('setupView').classList.toggle('active', viewName === 'setup');
+        document.getElementById('arenaView').classList.toggle('active', viewName === 'arena');
+        document.getElementById('resultsView').classList.toggle('active', viewName === 'results');
+        document.getElementById('navSetupBtn').classList.toggle('active', viewName === 'setup');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.add('open');
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.remove('open');
+      }
+
+      function showCustomAlert(title, message, options = {}) {
+        document.getElementById('alertModalTitle').textContent = title;
+        document.getElementById('alertModalMessage').textContent = message;
+        const footer = document.getElementById('alertModalFooter');
+        footer.innerHTML = '';
+
+        if (options.confirmText) {
+          const cancelBtn = document.createElement('button');
+          cancelBtn.type = 'button';
+          cancelBtn.className = 'btn btn-secondary btn-sm';
+          cancelBtn.textContent = options.cancelText || t('cancelBtn');
+          cancelBtn.addEventListener('click', () => closeModal('alertModal'));
+          footer.appendChild(cancelBtn);
+
+          const confirmBtn = document.createElement('button');
+          confirmBtn.type = 'button';
+          confirmBtn.className = options.confirmClass || 'btn btn-primary btn-sm';
+          confirmBtn.textContent = options.confirmText;
+          confirmBtn.addEventListener('click', () => {
+            closeModal('alertModal');
+            if (typeof options.onConfirm === 'function') options.onConfirm();
+          });
+          footer.appendChild(confirmBtn);
+        } else {
+          const okBtn = document.createElement('button');
+          okBtn.type = 'button';
+          okBtn.className = 'btn btn-primary btn-sm';
+          okBtn.textContent = t('okBtn');
+          okBtn.addEventListener('click', () => closeModal('alertModal'));
+          footer.appendChild(okBtn);
+        }
+        openModal('alertModal');
+      }
+
+      function updateKeyIndicators() {
+        const hasKey = Boolean(state.geminiApiKey && state.geminiApiKey.trim().length > 0);
+        const dot = document.getElementById('keyStatusDot');
+        dot.classList.toggle('configured', hasKey);
+
+        const bannerText = document.getElementById('bannerKeyStatusText');
+        if (hasKey) {
+          const masked = state.geminiApiKey.length > 10
+            ? `${state.geminiApiKey.slice(0, 6)}...${state.geminiApiKey.slice(-4)}`
+            : (state.lang === 'zh' ? '已配置' : 'Configured');
+          bannerText.textContent = t('keyActiveText', masked);
+        } else {
+          bannerText.textContent = t('keyMissingText');
+        }
+      }
+
+      function renderBrandForm() {
+        const brand = getActiveBrand();
+        document.getElementById('companyNameInput').value = brand.companyName || '';
+        document.getElementById('compensationStyleInput').value = brand.compensationStyle || '';
+        document.getElementById('missionInput').value = brand.mission || '';
+
+        const container = document.getElementById('productListContainer');
+        container.innerHTML = '';
+
+        brand.products.forEach((prod, index) => {
+          const row = document.createElement('div');
+          row.className = 'product-row';
+
+          const nameInput = document.createElement('input');
+          nameInput.type = 'text';
+          nameInput.className = 'text-input';
+          nameInput.placeholder = t('prodNamePlaceholder');
+          nameInput.value = prod.name || '';
+          nameInput.addEventListener('input', (e) => {
+            getActiveBrand().products[index].name = e.target.value;
+            saveBrandToStorage();
+          });
+
+          const priceInput = document.createElement('input');
+          priceInput.type = 'text';
+          priceInput.className = 'text-input';
+          priceInput.placeholder = t('prodPricePlaceholder');
+          priceInput.value = prod.price || '';
+          priceInput.addEventListener('input', (e) => {
+            getActiveBrand().products[index].price = e.target.value;
+            saveBrandToStorage();
+          });
+
+          const descInput = document.createElement('input');
+          descInput.type = 'text';
+          descInput.className = 'text-input';
+          descInput.placeholder = t('prodDescPlaceholder');
+          descInput.value = prod.desc || '';
+          descInput.addEventListener('input', (e) => {
+            getActiveBrand().products[index].desc = e.target.value;
+            saveBrandToStorage();
+          });
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'btn btn-danger-outline btn-sm';
+          removeBtn.textContent = t('removeBtn');
+          removeBtn.disabled = brand.products.length <= 1;
+          removeBtn.addEventListener('click', () => {
+            const activeB = getActiveBrand();
+            if (activeB.products.length > 1) {
+              activeB.products.splice(index, 1);
+              saveBrandToStorage();
+              renderBrandForm();
+            }
+          });
+
+          row.appendChild(nameInput);
+          row.appendChild(priceInput);
+          row.appendChild(descInput);
+          row.appendChild(removeBtn);
+          container.appendChild(row);
+        });
+      }
+
+      function syncBrandFromInputs() {
+        const brand = getActiveBrand();
+        const fallbackName = state.lang === 'zh' ? '馨植 AuraBotanica' : 'AuraBotanica';
+        const fallbackComp = state.lang === 'zh'
+          ? '透明零售分享 + 自主选择是否参与推荐合作'
+          : 'Social retail + optional partner referrals';
+        const fallbackMission = state.lang === 'zh'
+          ? '提供真实有效的日常产品，坚持坦诚沟通与零强迫体验。'
+          : 'High-integrity everyday products with transparent customer-first onboarding.';
+        const fallbackProdName = state.lang === 'zh' ? '入门体验礼包' : 'Starter Package';
+        const fallbackPrice = state.lang === 'zh' ? '¥299' : '$49';
+        const fallbackDesc = state.lang === 'zh' ? '核心日常体验组合' : 'Core daily product bundle';
+
+        brand.companyName = document.getElementById('companyNameInput').value.trim() || fallbackName;
+        brand.compensationStyle = document.getElementById('compensationStyleInput').value.trim() || fallbackComp;
+        brand.mission = document.getElementById('missionInput').value.trim() || fallbackMission;
+        brand.products = brand.products
+          .map((p) => ({
+            name: (p.name || '').trim() || fallbackProdName,
+            price: (p.price || '').trim() || fallbackPrice,
+            desc: (p.desc || '').trim() || fallbackDesc
+          }))
+          .filter((p) => p.name.length > 0);
+
+        if (brand.products.length === 0) {
+          brand.products.push({ name: fallbackProdName, price: fallbackPrice, desc: fallbackDesc });
+        }
+        saveBrandToStorage();
+      }
+
+      function setTrainingMode(mode) {
+        state.mode = mode === 'advanced' ? 'advanced' : 'novice';
+        document.getElementById('modeNoviceCard').classList.toggle('selected', state.mode === 'novice');
+        document.getElementById('modeAdvancedCard').classList.toggle('selected', state.mode === 'advanced');
+        document.getElementById('advancedKeyBanner').style.display = state.mode === 'advanced' ? 'flex' : 'none';
+      }
+
+      function updateStatsAndHistoryBadges() {
+        const count = state.history.length;
+        document.getElementById('historyCountBadge').textContent = String(count);
+        document.getElementById('statTotalSessions').textContent = String(count);
+
+        const wins = state.history.filter((h) => h.outcomeType === 'onboarded').length;
+        document.getElementById('statWins').textContent = String(wins);
+
+        if (count === 0) {
+          document.getElementById('statAvgTrust').textContent = '0%';
+          document.getElementById('statBestTrust').textContent = '0%';
+        } else {
+          const sum = state.history.reduce((acc, item) => acc + (Number(item.finalTrust) || 0), 0);
+          const avg = Math.round(sum / count);
+          const best = Math.max(...state.history.map((item) => Number(item.finalTrust) || 0));
+          document.getElementById('statAvgTrust').textContent = `${avg}%`;
+          document.getElementById('statBestTrust').textContent = `${best}%`;
+        }
+      }
+
+      function renderHistoryModal() {
+        const body = document.getElementById('historyModalBody');
+        body.innerHTML = '';
+
+        if (state.history.length === 0) {
+          body.innerHTML = `<p style="color:var(--text-muted); margin:0;">${escapeHtml(t('historyEmpty'))}</p>`;
+          return;
+        }
+
+        const reversed = [...state.history].reverse();
+        reversed.forEach((item) => {
+          const div = document.createElement('div');
+          div.className = 'history-item';
+
+          const badgeClass = item.outcomeType === 'onboarded'
+            ? 'badge-success'
+            : (item.finalTrust >= 60 ? 'badge-warning' : 'badge-danger');
+
+          div.innerHTML = `
+            <div class="history-item-top">
+              <span>${escapeHtml(item.prospectName)} (${escapeHtml(item.archetype)})</span>
+              <span class="badge ${badgeClass}">${escapeHtml(item.outcomeLabel)} • ${item.finalTrust}%</span>
+            </div>
+            <div class="history-item-sub">
+              <strong>${escapeHtml(item.companyName)}</strong> • ${escapeHtml(item.modeLabel)} • ${item.turns} ${state.lang === 'zh' ? '轮' : 'turns'} • ${escapeHtml(item.elapsedFormatted)} • ${t('stagePrefix')} ${item.stageReached}/4
+            </div>
+            <div class="history-item-sub" style="margin-top:3px;">${escapeHtml(item.dateStr)}</div>
+          `;
+          body.appendChild(div);
+        });
+      }
+
+      function generateProspectPersona() {
+        const lang = state.lang;
+        const tplList = PERSONA_TEMPLATES[lang] || PERSONA_TEMPLATES.en;
+        const settingList = FIRST_CONTACT_SETTINGS[lang] || FIRST_CONTACT_SETTINGS.en;
+
+        const tpl = pickRandom(tplList);
+        const setting = pickRandom(settingList);
+        const fullName = pickRandom(tpl.names);
+        const initials = fullName
+          .replace(/\s+/g, '')
+          .slice(0, 2)
+          .toUpperCase();
+
+        return {
+          name: fullName,
+          initials,
+          archetype: tpl.archetype,
+          background: tpl.background,
+          traits: [...tpl.traits],
+          location: setting.location,
+          scene: setting.scene,
+          openingLine: pickRandom(tpl.openingLines),
+          commonObjection: tpl.commonObjection,
+          uncommonObjection: tpl.uncommonObjection
+        };
+      }
+
+      function startSimulation() {
+        syncBrandFromInputs();
+        stopSessionTimer();
+
+        const prospect = generateProspectPersona();
+        const baselineTrust = 18;
+
+        state.session = {
+          lang: state.lang,
+          prospect,
+          trust: baselineTrust,
+          stage: 1,
+          turn: 1,
+          secondsRemaining: 30 * 60,
+          secondsElapsed: 0,
+          messages: [
+            {
+              sender: 'prospect',
+              speaker: `${prospect.name} (${prospect.archetype})`,
+              text: prospect.openingLine,
+              meta: t('firstContactMeta')
+            }
+          ],
+          strengthsLogged: [],
+          improvementsLogged: [],
+          recentProspectReplies: [prospect.openingLine],
+          usedUserTexts: [],
+          lastShownOptionTexts: [],
+          isEvaluating: false
+        };
+
+        renderArenaInitial();
+        switchView('arena');
+        startSessionTimer();
+      }
+
+      function startSessionTimer() {
+        stopSessionTimer();
+        state.timerInterval = setInterval(() => {
+          if (!state.session || state.activeView !== 'arena') return;
+          state.session.secondsRemaining -= 1;
+          state.session.secondsElapsed += 1;
+          document.getElementById('sessionTimerDisplay').textContent = formatSeconds(state.session.secondsRemaining);
+
+          if (state.session.secondsRemaining <= 0) {
+            concludeSession('timeout');
+          }
+        }, 1000);
+      }
+
+      function stopSessionTimer() {
+        if (state.timerInterval) {
+          clearInterval(state.timerInterval);
+          state.timerInterval = null;
+        }
+      }
+
+      function renderArenaInitial() {
+        const s = state.session;
+        const p = s.prospect;
+        const brand = getActiveBrand();
+
+        document.getElementById('prospectAvatar').textContent = p.initials;
+        document.getElementById('prospectName').textContent = p.name;
+        document.getElementById('prospectArchetype').textContent = p.archetype;
+        document.getElementById('prospectSettingText').textContent = p.location;
+        document.getElementById('prospectBackgroundText').textContent = p.background;
+
+        const traitsContainer = document.getElementById('prospectTraitsContainer');
+        traitsContainer.innerHTML = '';
+        p.traits.forEach((tr) => {
+          const span = document.createElement('span');
+          span.className = 'badge';
+          span.textContent = tr;
+          traitsContainer.appendChild(span);
+        });
+
+        document.getElementById('sceneContextBanner').innerHTML =
+          t('sceneBannerHtml', p.location, p.scene, p.name, brand.companyName);
+
+        document.getElementById('arenaModeBadge').textContent =
+          state.mode === 'advanced' ? t('modeAdvancedLabel') : t('modeNoviceLabel');
+        document.getElementById('sessionTimerDisplay').textContent = formatSeconds(s.secondsRemaining);
+
+        updateTrustUI();
+        updateStageTrackerUI();
+        renderDialogueStream();
+        renderTurnResponseArea();
+      }
+
+      function updateTrustUI() {
+        const s = state.session;
+        const pct = clampTrust(s.trust);
+        document.getElementById('trustPercentLabel').textContent = `${pct}%`;
+
+        const fill = document.getElementById('trustFillBar');
+        fill.style.width = `${pct}%`;
+        if (pct >= 75) {
+          fill.style.background = 'linear-gradient(90deg, #16a34a, #22c55e)';
+        } else if (pct >= 40) {
+          fill.style.background = 'linear-gradient(90deg, #2563eb, #0ea5e9)';
+        } else {
+          fill.style.background = 'linear-gradient(90deg, #dc2626, #f59e0b)';
+        }
+
+        const bar = document.getElementById('trustProgressBar');
+        bar.setAttribute('aria-valuenow', String(pct));
+
+        const stageName = t('stages')[s.stage] || t('stages')[1];
+        document.getElementById('stickyStageLabel').textContent = `${t('stagePrefix')} ${s.stage}/4: ${stageName}`;
+
+        const readyToClose = s.stage === 4 && pct >= 80;
+        if (readyToClose) {
+          document.getElementById('stickyGoalLabel').textContent = t('closingWindowOpen', pct);
+        } else {
+          const rem = Math.max(1, 100 - pct);
+          document.getElementById('stickyGoalLabel').textContent = t('neededToOnboard', rem);
+        }
+
+        document.getElementById('completeClosingEarlyBtn').style.display = readyToClose ? 'inline-flex' : 'none';
+        document.getElementById('closingReadyBanner').style.display = readyToClose ? 'flex' : 'none';
+      }
+
+      function updateStageTrackerUI() {
+        const currentStage = state.session.stage;
+        const steps = document.querySelectorAll('#stageTrackerList .stage-step');
+        steps.forEach((el) => {
+          const st = Number(el.getAttribute('data-stage'));
+          el.classList.remove('active', 'completed');
+          if (st < currentStage) {
+            el.classList.add('completed');
+          } else if (st === currentStage) {
+            el.classList.add('active');
+          }
+        });
+      }
+
+      function renderDialogueStream() {
+        const stream = document.getElementById('dialogueStream');
+        stream.innerHTML = '';
+
+        state.session.messages.forEach((msg) => {
+          const bubble = document.createElement('div');
+          bubble.className = `dialogue-bubble ${msg.sender === 'user' ? 'user' : 'prospect'}`;
+
+          const meta = document.createElement('div');
+          meta.className = 'bubble-meta';
+          meta.innerHTML = `<span>${escapeHtml(msg.speaker)}</span><span>${escapeHtml(msg.meta || '')}</span>`;
+
+          const body = document.createElement('p');
+          body.className = 'bubble-text';
+          body.textContent = msg.text;
+
+          bubble.appendChild(meta);
+          bubble.appendChild(body);
+          stream.appendChild(bubble);
+        });
+      }
+
+      function buildStage4ClosingOptionsEN(ctx) {
+        const { s, p, firstName, brandName, mainProd, secondaryProd, starterKit, isClosingReady } = ctx;
+
+        const archetypeGracefulWrap = {
+          'The Skeptical Analyst': `"That’s super clear and zero pressure, ${firstName}. Send over the product sheet for ${mainProd.name} (${mainProd.price}) and the optional ${starterKit.name} (${starterKit.price}) breakdown—I’ll review the numbers tonight and message you Thursday."`,
+          'The Busy Parent': `"I love how simple and respectful of my schedule you’re keeping this, ${firstName}. Text me that quick note on ${mainProd.name} (${mainProd.price})—I’ll read it after bedtime and let you know what works!"`,
+          'The Burned-Out Former Rep': `"Honestly, ${firstName}, that’s the most grounded, no-hype conversation I’ve had about ${brandName}. Send over the details on ${mainProd.name} (${mainProd.price})—I’m definitely open to taking a closer look."`,
+          'The Budget-Conscious Pragmatist': `"Testing practical value with ${mainProd.name} (${mainProd.price}) first before ever worrying about ${starterKit.name} (${starterKit.price}) fits my budget completely. Send me the link and we’ll check in later this week!"`,
+          'The Social Connector': `"You made this feel like a real conversation instead of a pitch, ${firstName}. Share that overview of ${mainProd.name} (${mainProd.price}) with me and let’s catch up casually in a couple of days!"`
+        }[p.archetype] || `"That feels completely natural and low-pressure, ${firstName}. Send over the overview of ${mainProd.name} (${mainProd.price}) and let’s check in later this week!"`;
+
+        const pool = [
+          {
+            id: 's4_contact_channel_checkin',
+            text: `"Awesome, ${firstName}—what’s easiest for you, a quick text or email with the ${mainProd.name} (${mainProd.price}) overview? I can send it over tonight and check in Thursday only if you have questions."`,
+            delta: +14,
+            nextStage: 4,
+            completesClosing: isClosingReady,
+            prospectReply: pickUniqueNonRepeating([
+              archetypeGracefulWrap,
+              `"A quick text tonight works best for me! Looking over ${mainProd.name} (${mainProd.price}) on my own time and chatting Thursday sounds super easy."`
+            ], s.recentProspectReplies, archetypeGracefulWrap),
+            coachTitle: 'Permission-Based Contact & Check-In Close',
+            coachExplanation: `Confirming ${firstName}’s preferred contact channel and a low-pressure follow-up window locks in a natural next step without pushiness.`,
+            coachTip: 'A great direct sales close ends with a clear, mutually agreed micro-step.',
+            strength: 'Confirmed preferred contact channel and a pressure-free follow-up day',
+            improvement: null
+          },
+          {
+            id: 's4_product_vs_kit_choice',
+            text: `"No rush at all, ${firstName}. Would you prefer I send you a quick overview of ${mainProd.name} (${mainProd.price}) to read on your own time, or compare how ${starterKit.name} (${starterKit.price}) works when you’re ready?"`,
+            delta: +14,
+            nextStage: 4,
+            completesClosing: isClosingReady,
+            prospectReply: pickUniqueNonRepeating([
+              `"Starting with the overview of ${mainProd.name} (${mainProd.price}) first and keeping ${starterKit.name} (${starterKit.price}) as an optional comparison later is ideal. Send it over whenever you have a moment!"`,
+              archetypeGracefulWrap
+            ], s.recentProspectReplies, archetypeGracefulWrap),
+            coachTitle: 'Choice-Based Low-Pressure Onboarding Invite',
+            coachExplanation: `Giving ${firstName} a clear choice between trying ${mainProd.name} first or exploring ${starterKit.name} respects their autonomy.`,
+            coachTip: 'Let the prospect choose their starting lane.',
+            strength: 'Offered a clear, choice-based onboarding path tailored to prospect comfort',
+            improvement: null
+          },
+          {
+            id: 's4_graceful_venue_wrapup',
+            text: `"I won’t keep you from the rest of your day, ${firstName}—it was genuinely great meeting you! I’ll drop you that short summary on ${mainProd.name} (${mainProd.price}) later today so you can look it over whenever you’re free."`,
+            delta: +13,
+            nextStage: 4,
+            completesClosing: isClosingReady,
+            prospectReply: pickUniqueNonRepeating([
+              `"It was really great meeting you too, ${firstName}! Thanks for keeping things so relaxed—I’ll keep an eye out for your message on ${mainProd.name}."`,
+              archetypeGracefulWrap
+            ], s.recentProspectReplies, archetypeGracefulWrap),
+            coachTitle: 'Respectful Time-Boundary Close',
+            coachExplanation: `Honoring ${firstName}’s schedule while summarizing the agreed follow-up leaves a lasting positive impression.`,
+            coachTip: 'Ending a warm conversation before overstaying builds lasting credibility.',
+            strength: 'Respected the prospect’s time and wrapped up on a warm, concrete follow-up',
+            improvement: null
+          },
+          {
+            id: 's4_optional_support_reassurance',
+            text: `"And just so you know, ${firstName}, if you ever decide to explore ${secondaryProd.name} (${secondaryProd.price}) or ${starterKit.name} (${starterKit.price}) down the road, there are zero quotas—just simple step-by-step support if you ask for it."`,
+            delta: +12,
+            nextStage: 4,
+            completesClosing: isClosingReady,
+            prospectReply: pickUniqueNonRepeating([
+              `"Knowing support is opt-in rather than mandatory pressure makes a big difference. Go ahead and send over the ${mainProd.name} info—I appreciate how transparent you’ve been!"`,
+              archetypeGracefulWrap
+            ], s.recentProspectReplies, archetypeGracefulWrap),
+            coachTitle: 'Opt-In Support Reassurance',
+            coachExplanation: `Clarifying that mentorship and starter packages are strictly opt-in removes lingering hesitation.`,
+            coachTip: 'Pair product clarity with zero-obligation support.',
+            strength: 'Reassured the prospect with opt-in support and zero mandatory quotas',
+            improvement: null
+          },
+          {
+            id: 's4_pushy_today_only_pressure',
+            text: `"Since we’re wrapping up, ${firstName}, let’s go ahead and sign you up for the ${starterKit.name} (${starterKit.price}) right here on my phone so you don’t lose momentum!"`,
+            delta: -10,
+            nextStage: 4,
+            completesClosing: false,
+            prospectReply: pickUniqueNonRepeating([
+              `"Whoa—we were having such a nice, low-pressure chat, so pulling out a signup form on the spot feels a bit rushed. Let’s stick to just sending the info first."`,
+              `"I appreciate the enthusiasm, but I never sign up on the spot before reviewing details calmly at home."`
+            ], s.recentProspectReplies, `"Let’s slow down—I prefer reviewing details calmly before signing up."`),
+            coachTitle: 'Last-Minute Checkout Pressure Created Friction',
+            coachExplanation: `Even after strong rapport, pushing for an immediate on-the-spot signup undermines the trust you earned.`,
+            coachTip: 'Protect the trust you built by honoring the agreed low-pressure pace.',
+            strength: null,
+            improvement: 'Avoid pushing an immediate on-the-spot signup after promising a low-pressure pace'
+          }
+        ];
+
+        const usedNormSet = new Set((s.usedUserTexts || []).map(normalizeDialogueText));
+        const prevShownNormSet = new Set((s.lastShownOptionTexts || []).map(normalizeDialogueText));
+
+        let available = pool.filter((opt) => {
+          const norm = normalizeDialogueText(opt.text);
+          return !usedNormSet.has(norm) && !prevShownNormSet.has(norm);
+        });
+        if (available.length < 4) {
+          available = pool.filter((opt) => !usedNormSet.has(normalizeDialogueText(opt.text)));
+        }
+
+        const constructive = available.filter((o) => o.delta > 0);
+        const caution = available.filter((o) => o.delta <= 0);
+        const chosen = [];
+        while (chosen.length < 3 && constructive.length > 0) chosen.push(constructive.shift());
+        if (caution.length > 0) chosen.push(caution.shift());
+        for (const item of available) {
+          if (chosen.length >= 4) break;
+          if (!chosen.some((c) => c.id === item.id)) chosen.push(item);
+        }
+
+        let varCounter = 1;
+        while (chosen.length < 4) {
+          chosen.push({
+            id: `s4_synth_en_${s.turn}_${varCounter}`,
+            text: `"Sounds great, ${firstName}—I’ll send a short overview of ${mainProd.name} (${mainProd.price}) later today so you can review it at your own pace (${s.turn}-${varCounter})."`,
+            delta: +12,
+            nextStage: 4,
+            completesClosing: isClosingReady,
+            prospectReply: archetypeGracefulWrap,
+            coachTitle: 'Clean Low-Pressure Closing Step',
+            coachExplanation: 'You reinforced a clear, zero-pressure follow-up step that respects the prospect’s pace.',
+            coachTip: 'Keep closing steps concise and mutually agreed.',
+            strength: 'Delivered a clean, low-pressure follow-up close',
+            improvement: null
+          });
+          varCounter += 1;
+        }
+
+        const finalFour = chosen.slice(0, 4);
+        s.lastShownOptionTexts = finalFour.map((o) => o.text);
+        return finalFour;
+      }
+
+      function buildStage4ClosingOptionsZH(ctx) {
+        const { s, p, brandName, mainProd, secondaryProd, starterKit, isClosingReady } = ctx;
+
+        const archetypeGracefulWrap = {
+          '理性审慎的分析型': `“这样说得很清楚，也完全没有压力。你把 ${mainProd.name}（${mainProd.price}）的说明和 ${starterKit.name}（${starterKit.price}）的对比发我，我今晚看完细节，周四再回复你。”`,
+          '时间紧迫的忙碌家长': `“特别喜欢你这种不占时间、不硬推的节奏。你把 ${mainProd.name}（${mainProd.price}）的简单介绍发我微信，我等孩子睡下后看一眼再跟你说！”`,
+          '曾有顾虑的前从业者': `“说实话，这是我听过最实在、没有夸张话术的 ${brandName} 沟通了。把 ${mainProd.name}（${mainProd.price}）的资料发我看看，我愿意认真了解一下。”`,
+          '精打细算的务实派': `“先从单品 ${mainProd.name}（${mainProd.price}）了解起，不急着碰 ${starterKit.name}（${starterKit.price}），这个节奏对我很友好。发我链接，这周晚些时候聊！”`,
+          '重视人际口碑的社交达人': `“今天聊得像正常朋友一样自然，一点推销感都没有。把 ${mainProd.name}（${mainProd.price}）的简介发我，过两天我们再轻松聊聊！”`
+        }[p.archetype] || `“这样完全没有压力，很自然。把 ${mainProd.name}（${mainProd.price}）的资料发我，这周晚些时候我们再聊！”`;
+
+        const pool = [
+          {
+            id: 's4_zh_channel',
+            text: `“好呀，那你看发微信还是发邮件方便？我今晚把 ${mainProd.name}（${mainProd.price}）的简短说明发你，周四你要是有问题随时问我，没有也完全没关系。”`,
+            delta: +14,
+            nextStage: 4,
+            completesClosing: isClosingReady,
+            prospectReply: pickUniqueNonRepeating([
+              archetypeGracefulWrap,
+              `“发微信最方便！我自己抽空看看 ${mainProd.name}（${mainProd.price}），周四再聊挺轻松的。”`
+            ], s.recentProspectReplies, archetypeGracefulWrap),
+            coachTitle: '征求偏好渠道与低压力跟进收口',
+            coachExplanation: '确认对方偏好的沟通渠道并约定宽松跟进时间，既推进了下一步，又把选择权交还给对方。',
+            coachTip: '好的收口是一句双方都觉得轻松、没有压迫感的小约定。',
+            strength: '确认了对方偏好的联络方式与无压跟进时间',
+            improvement: null
+          },
+          {
+            id: 's4_zh_choice',
+            text: `“完全不急。你是想先看一份 ${mainProd.name}（${mainProd.price}）的轻松了解资料，还是等以后有兴趣再对比 ${starterKit.name}（${starterKit.price}）？”`,
+            delta: +14,
+            nextStage: 4,
+            completesClosing: isClosingReady,
+            prospectReply: pickUniqueNonRepeating([
+              `“先看 ${mainProd.name}（${mainProd.price}）的了解资料就好，${starterKit.name}（${starterKit.price}）以后想看再说，这样最自在！”`,
+              archetypeGracefulWrap
+            ], s.recentProspectReplies, archetypeGracefulWrap),
+            coachTitle: '二选一低门槛邀约',
+            coachExplanation: '提供清晰且无压力的选项，让对方按自己的节奏做决定，信任度自然提升。',
+            coachTip: '用“二选一”代替“立刻下单”，能显著降低防备心。',
+            strength: '提供了尊重对方节奏的低门槛选择路径',
+            improvement: null
+          },
+          {
+            id: 's4_zh_time_respect',
+            text: `“不耽误你接下来的安排了，今天认识你很高兴！我晚点把 ${mainProd.name}（${mainProd.price}）的精简摘要发你，你什么时候有空再看。”`,
+            delta: +13,
+            nextStage: 4,
+            completesClosing: isClosingReady,
+            prospectReply: pickUniqueNonRepeating([
+              `“今天跟你聊得也很开心！完全没有推销压力，晚点收到 ${mainProd.name} 的资料我再看。”`,
+              archetypeGracefulWrap
+            ], s.recentProspectReplies, archetypeGracefulWrap),
+            coachTitle: '尊重时间边界的体面收口',
+            coachExplanation: '适时收尾并留下清晰的后续资料承诺，体现了良好的分寸感与专业度。',
+            coachTip: '在气氛最好、对方最自在的时候自然收尾，口碑最稳。',
+            strength: '尊重对方时间边界，以自然友好的方式完成收口',
+            improvement: null
+          },
+          {
+            id: 's4_zh_no_quota',
+            text: `“另外顺便说明一下，以后不管你是想了解 ${secondaryProd.name}（${secondaryProd.price}）还是 ${starterKit.name}（${starterKit.price}），都没有强制指标，纯属你主动想了解时随时交流。”`,
+            delta: +12,
+            nextStage: 4,
+            completesClosing: isClosingReady,
+            prospectReply: pickUniqueNonRepeating([
+              `“没有强制指标这点让人安心很多。那你把 ${mainProd.name} 的资料发我吧，挺欣赏你这种实在的说话方式！”`,
+              archetypeGracefulWrap
+            ], s.recentProspectReplies, archetypeGracefulWrap),
+            coachTitle: '强调自主选择与零强迫',
+            coachExplanation: '明确“无强制指标、纯自主了解”，进一步消除对传统强推模式的顾虑。',
+            coachTip: '把“自主权”说清楚，往往比多讲几句产品参数更有说服力。',
+            strength: '清晰说明无强制指标与自主节奏，进一步巩固信任',
+            improvement: null
+          },
+          {
+            id: 's4_zh_pushy_close',
+            text: `“既然聊到这儿了，要不趁现在直接把 ${starterKit.name}（${starterKit.price}）定了，免得后面忙忘了！”`,
+            delta: -10,
+            nextStage: 4,
+            completesClosing: false,
+            prospectReply: pickUniqueNonRepeating([
+              `“诶，刚才聊得挺轻松的，突然催着当场定下来，感觉有点急了，还是先发资料自己看看吧。”`,
+              `“我一般不会在现场没细看就急着做决定，先发资料就行。”`
+            ], s.recentProspectReplies, `“还是先发资料看看吧，我习惯慢慢看清楚再决定。”`),
+            coachTitle: '临门催单引发反感',
+            coachExplanation: '前面铺垫了很好的信任，最后突然催促当场下单会打破节奏，拉低信任度。',
+            coachTip: '收口阶段重在“确认下一步怎么跟进”，切忌突然施压成交。',
+            strength: null,
+            improvement: '收口时避免突然催促当场下单，保持低压力节奏'
+          }
+        ];
+
+        const usedNormSet = new Set((s.usedUserTexts || []).map(normalizeDialogueText));
+        const prevShownNormSet = new Set((s.lastShownOptionTexts || []).map(normalizeDialogueText));
+
+        let available = pool.filter((opt) => {
+          const norm = normalizeDialogueText(opt.text);
+          return !usedNormSet.has(norm) && !prevShownNormSet.has(norm);
+        });
+        if (available.length < 4) {
+          available = pool.filter((opt) => !usedNormSet.has(normalizeDialogueText(opt.text)));
+        }
+
+        const constructive = available.filter((o) => o.delta > 0);
+        const caution = available.filter((o) => o.delta <= 0);
+        const chosen = [];
+        while (chosen.length < 3 && constructive.length > 0) chosen.push(constructive.shift());
+        if (caution.length > 0) chosen.push(caution.shift());
+        for (const item of available) {
+          if (chosen.length >= 4) break;
+          if (!chosen.some((c) => c.id === item.id)) chosen.push(item);
+        }
+
+        let varCounter = 1;
+        while (chosen.length < 4) {
+          chosen.push({
+            id: `s4_synth_zh_${s.turn}_${varCounter}`,
+            text: `“没问题，我晚点把 ${mainProd.name}（${mainProd.price}）的简单说明发你，你按自己的时间慢慢看就行（${s.turn}-${varCounter}）。”`,
+            delta: +12,
+            nextStage: 4,
+            completesClosing: isClosingReady,
+            prospectReply: archetypeGracefulWrap,
+            coachTitle: '平稳低压力收口回应',
+            coachExplanation: '你延续了轻松、无压的跟进方式，尊重了对方的时间安排。',
+            coachTip: '保持简洁、真诚的后续约定。',
+            strength: '给出了清晰且无压力的后续沟通约定',
+            improvement: null
+          });
+          varCounter += 1;
+        }
+
+        const finalFour = chosen.slice(0, 4);
+        s.lastShownOptionTexts = finalFour.map((o) => o.text);
+        return finalFour;
+      }
+
+      function generateNoviceOptionsForTurn() {
+        const s = state.session;
+        const p = s.prospect;
+        const brand = getActiveBrand();
+        const brandName = brand.companyName;
+        const mainProd = brand.products[0] || {
+          name: state.lang === 'zh' ? '核心体验产品' : 'our flagship solution',
+          price: state.lang === 'zh' ? '¥268' : '$49',
+          desc: state.lang === 'zh' ? '日常实用体验' : 'everyday quality'
+        };
+        const secondaryProd = brand.products[1] || mainProd;
+        const starterKit = brand.products[brand.products.length - 1] || mainProd;
+        const isClosingReady = s.stage === 4 && s.trust >= 80;
+
+        if (state.lang === 'zh') {
+          if (s.stage === 4) {
+            return buildStage4ClosingOptionsZH({
+              s, p, brandName, mainProd, secondaryProd, starterKit, isClosingReady
+            });
+          }
+
+          const usedNormSet = new Set((s.usedUserTexts || []).map(normalizeDialogueText));
+          const prevShownNormSet = new Set((s.lastShownOptionTexts || []).map(normalizeDialogueText));
+
+          if (s.stage === 1) {
+            const opts1 = [
+              {
+                text: '“你好呀！我就在这附近住。听起来你这阵子挺忙的，最近这周过得还顺心吗？有没有稍微喘口气的时间？”',
+                delta: +15,
+                nextStage: 2,
+                prospectReply: pickUniqueNonRepeating([
+                  '“说实话确实挺紧凑的，平时忙完工作还要顾着各种琐事，一直在找能省点心的办法。你平时主要做什么工作？”',
+                  '“这周节奏确实挺快的，不过能像这样随便聊聊天也挺放松。你平时都在忙些什么？”'
+                ], s.recentProspectReplies, '“这周节奏挺快的，一直在找省心的办法。你平时做什么工作？”'),
+                coachTitle: '真诚破冰，先连接再聊事',
+                coachExplanation: '开场没有急着推销或报品牌，而是顺着对方的状态自然关心，顺势引出对方反问你的工作。',
+                coachTip: '第一阶段的核心是建立自然连接，让对方愿意跟你多聊两句。',
+                strength: '以真诚关心的态度完成初次破冰，未过早推销',
+                improvement: null
+              },
+              {
+                text: '“嗨，很高兴认识你！你平时是经常在这附近工作，还是就住在这周边？”',
+                delta: +11,
+                nextStage: 2,
+                prospectReply: '“两边都有一点吧，离得不远，平时经常跑动。你呢，平时主要在忙什么？”',
+                coachTitle: '轻松的生活化开场',
+                coachExplanation: '用熟悉的社区场景切入，降低了陌生人之间的防备感。',
+                coachTip: '接着可以自然说明自己的品牌与模式，同时倾听对方关注点。',
+                strength: '用自然贴近场景的问题打开了对话',
+                improvement: null
+              },
+              {
+                text: '“认识你很高兴！我看你挺有冲劲的，有没有兴趣了解我们公司在做的副业机会？我现在正在扩充团队！”',
+                delta: -12,
+                nextStage: 1,
+                prospectReply: '“呃，我们才刚打招呼呢，我今天出来可不是为了听招募或者副业推销的。”',
+                coachTitle: '初次见面过早推销引发防备',
+                coachExplanation: '刚认识就切入“招人/副业机会”，会让对方觉得你只是把人当成业绩目标。',
+                coachTip: '刚认识时先做正常交流，不要一上来就推事业或产品。',
+                strength: null,
+                improvement: '避免在初次破冰阶段过早推销事业机会或团队招募'
+              },
+              {
+                text: '“我现在跟几位神秘导师一起做个内部项目，不对外公开名字，靠一套模式就能快速翻身，加个微信我发你个私密视频。”',
+                delta: -15,
+                nextStage: 1,
+                prospectReply: '“算了吧，一听什么‘神秘导师’、‘不方便说名字’还扯高回报，我立刻就想撤了。”',
+                coachTitle: '神秘感与夸张话术严重减分',
+                coachExplanation: '遮遮掩掩、制造神秘感或夸大回报，会瞬间触发潜在客户的警惕心。',
+                coachTip: '坦诚、真实、说人话，永远比制造神秘感更赢得信任。',
+                strength: null,
+                improvement: '杜绝“神秘导师”或夸大收益等让人起疑的话术'
+              }
+            ];
+            const res1 = opts1.map((o, idx) => {
+              if (idx === 0 && (usedNormSet.has(normalizeDialogueText(o.text)) || prevShownNormSet.has(normalizeDialogueText(o.text)))) {
+                return { ...o, text: '“很高兴认识你！最近这周对你来说，哪件事最忙或者最让你觉得轻松一点？”' };
+              }
+              return o;
+            });
+            s.lastShownOptionTexts = res1.map((o) => o.text);
+            return res1;
+          }
+
+          if (s.stage === 2) {
+            const opts2 = [
+              {
+                text: `“我目前在和 ${brandName} 合作，做的是比较透明的社交零售与产品分享，比如 ${mainProd.name}（${mainProd.price}），主打 ${mainProd.desc}。大家可以单纯当用户自用，也可以按自己节奏分享。你平时在挑这类东西时最看重什么？”`,
+                delta: +15,
+                nextStage: 3,
+                prospectReply: p.commonObjection,
+                coachTitle: '坦诚说明品牌与模式，并反问需求',
+                coachExplanation: '你直接说出了品牌名与真实模式，没有遮掩，并把焦点放回对方的真实考量，引导对方说出核心顾虑。',
+                coachTip: '越坦诚说明模式，对方越愿意把真实顾虑摆在台面上，方便你逐一化解。',
+                strength: '坦诚说明品牌与合作模式，并引导挖掘对方顾虑',
+                improvement: null
+              },
+              {
+                text: `“老实说，我是 ${brandName} 的独立合作伙伴，主要分享 ${mainProd.name}（${mainProd.price}）和 ${secondaryProd.name}（${secondaryProd.price}），没有强推。你以前有接触过类似的产品吗？”`,
+                delta: +12,
+                nextStage: 3,
+                prospectReply: p.uncommonObjection,
+                coachTitle: '清晰诚恳的自我介绍',
+                coachExplanation: '明确身份和具体产品价格，语气平实，容易建立真实感。',
+                coachTip: '结合对方的顾虑给出客观事实，继续推进到第三阶段。',
+                strength: '身份与产品信息清晰透明，语气不浮夸',
+                improvement: null
+              },
+              {
+                text: `“我在 ${brandName} 冲刺高收入，拿下 ${starterKit.name}（${starterKit.price}）就能快速把主业收入翻倍，现在入局时机特别好！”`,
+                delta: -14,
+                nextStage: 2,
+                prospectReply: '“说实话，一听‘快速翻倍’、‘趁早入局’这种话，我就觉得像典型的夸大宣传，心里挺犯嘀咕的。”',
+                coachTitle: '夸大收益承诺拉低信任度',
+                coachExplanation: '把收入翻倍、快速致富挂在嘴边，会让理性或谨慎的客户产生怀疑。',
+                coachTip: '多讲产品真实价值与理性选择，少用夸张的收益承诺。',
+                strength: null,
+                improvement: '避免用夸张的收入承诺代替真实、客观的价值说明'
+              },
+              {
+                text: '“哦，我就是随便做点顾问类的事，平时帮人理理思路。你周末一般怎么安排？”',
+                delta: -6,
+                nextStage: 2,
+                prospectReply: '“做哪方面的顾问啊？说得太含糊，反而让人觉得你不想直说。”',
+                coachTitle: '回答含糊容易引起猜疑',
+                coachExplanation: '面对“做什么”时闪烁其词，会让对方觉得你在藏着掖着。',
+                coachTip: '直接、平静地说出自己做什么，反而更显坦荡。',
+                strength: null,
+                improvement: '面对工作提问时直接说明，避免含糊搪塞'
+              }
+            ];
+            const res2 = opts2.map((o, idx) => {
+              if (idx === 0 && (usedNormSet.has(normalizeDialogueText(o.text)) || prevShownNormSet.has(normalizeDialogueText(o.text)))) {
+                return { ...o, text: `“简单来说，我和 ${brandName} 一起分享 ${mainProd.name}（${mainProd.price}），主要是 ${mainProd.desc}。你平时做选择时最在意哪一点？”` };
+              }
+              return o;
+            });
+            s.lastShownOptionTexts = res2.map((o) => o.text);
+            return res2;
+          }
+
+          // Stage 3 (ZH)
+          const readyForStage4 = s.trust >= 42 || s.turn >= 3;
+          const opts3 = [
+            {
+              text: `“你这个顾虑非常实在。我当初了解 ${brandName} 时也一样在意这些点——这边没有强制囤货或硬性复购要求，核心还是靠 ${mainProd.name}（${mainProd.price}）本身的真实体验。”`,
+              delta: +15,
+              nextStage: readyForStage4 ? 4 : 3,
+              prospectReply: pickUniqueNonRepeating(
+                readyForStage4
+                  ? [
+                      '“这么直白地拆开说，听起来确实踏实一些。如果只是想轻松了解一下，一般第一步是怎么开始的？”',
+                      '“你没回避问题，这点挺实在的。要是有人想先看看情况，通常怎么接触比较没压力？”'
+                    ]
+                  : [p.uncommonObjection, p.commonObjection],
+                s.recentProspectReplies,
+                p.commonObjection
+              ),
+              coachTitle: '共情接纳 + 事实澄清',
+              coachExplanation: '先肯定对方的顾虑合理，再用没有强制囤货、看重真实体验等客观事实回应，信任度稳步上升。',
+              coachTip: readyForStage4 ? '信任度已具备进入第四阶段邀约的条件，可以给出低压力的下一步！' : '继续用真诚与事实回应顾虑，逐步推进到第四阶段。',
+              strength: '先共情理解顾虑，再用客观事实坦诚回应',
+              improvement: null
+            },
+            {
+              text: `“我完全理解，谁都不想让朋友觉得有推销压力，也不想花冤枉钱。我们分享 ${secondaryProd.name}（${secondaryProd.price}）也是看合不合适，不合适就顺其自然。”`,
+              delta: +14,
+              nextStage: readyForStage4 ? 4 : 3,
+              prospectReply: pickUniqueNonRepeating(
+                readyForStage4
+                  ? [
+                      '“‘不合适就顺其自然’这话听着挺舒服的。那你平时一般怎么聊才不会让朋友觉得有压力？”',
+                      '“态度确实挺松弛的。如果先看看资料，大概是什么形式？”'
+                    ]
+                  : [p.commonObjection, p.uncommonObjection],
+                s.recentProspectReplies,
+                p.uncommonObjection
+              ),
+              coachTitle: '守护人际边界的务实回应',
+              coachExplanation: '直击对方对“人际尴尬”和“花冤枉钱”的担忧，用顺其自然的态度化解紧张感。',
+              coachTip: '帮客户守住他们的社交边界，往往能赢得更高信任。',
+              strength: '站在对方角度化解社交压力与试错顾虑',
+              improvement: null
+            },
+            {
+              text: `“有这种想法的人多半是心态没调整好，或者不够努力。${brandName} 做的好的都是心态特别正、特别能拼的人！”`,
+              delta: -15,
+              nextStage: 3,
+              prospectReply: '“把合理的问题归结为‘心态不好’或‘不够努力’，我听着特别不舒服，咱们先打住吧。”',
+              coachTitle: '指责心态导致信任大幅下滑',
+              coachExplanation: '当潜在客户提出真实疑问时，把责任归咎于对方的“心态”或“不够努力”会立刻引发抵触。',
+              coachTip: '永远不要教育或指责客户的心态，先听懂他们的真实担忧。',
+              strength: null,
+              improvement: '切勿把客户的合理顾虑归咎为“心态问题”或“不够努力”'
+            },
+            {
+              text: '“那些细节你先别管，等以后进群跟着走自然就明白了！”',
+              delta: -8,
+              nextStage: 3,
+              prospectReply: '“细节都不说清楚就让我先跟着走，我心里没底。”',
+              coachTitle: '回避细节降低了可信度',
+              coachExplanation: '对方问到关键顾虑时用“以后自然就明白”搪塞，会让透明感打折。',
+              coachTip: '针对具体问题给具体解答，不要跳过细节。',
+              strength: null,
+              improvement: '正面回应具体细节问题，避免用“以后再说”搪塞'
+            }
+          ];
+          const res3 = opts3.map((o, idx) => {
+            if (idx === 0 && (usedNormSet.has(normalizeDialogueText(o.text)) || prevShownNormSet.has(normalizeDialogueText(o.text)))) {
+              return { ...o, text: `“你的顾虑很正常。在 ${brandName} 这边，${mainProd.name}（${mainProd.price}）讲究真实体验，没有硬性进货压力，你怎么看？”` };
+            }
+            return o;
+          });
+          s.lastShownOptionTexts = res3.map((o) => o.text);
+          return res3;
+        }
+
+        // English Stage 1-3
+        const firstName = p.name.split(' ')[0];
+        const usedNormSet = new Set((s.usedUserTexts || []).map(normalizeDialogueText));
+        const prevShownNormSet = new Set((s.lastShownOptionTexts || []).map(normalizeDialogueText));
+
+        if (s.stage === 1) {
+          const stage1Options = [
+            {
+              text: `"Nice to meet you, ${firstName}! Yeah, I live just a few minutes away. How has your week been treating you—getting a chance to catch your breath at all?"`,
+              delta: +15,
+              nextStage: 2,
+              prospectReply: pickUniqueNonRepeating([
+                `"Honestly, it’s been a whirlwind—between work and everyday errands, I’m always looking for ways to simplify my routine. What kind of work do you do?"`,
+                `"Pretty busy, to be honest! Always juggling a dozen things at once. What do you do when you’re not hanging out here?"`
+              ], s.recentProspectReplies, `"Pretty busy, to be honest! What kind of work do you do?"`),
+              coachTitle: 'Warm, Authentic First Contact',
+              coachExplanation: `You matched ${firstName}'s energy with genuine curiosity and zero pitch pressure, naturally inviting them to ask what you do.`,
+              coachTip: 'In Stage 1, listen first and earn curiosity before mentioning your company.',
+              strength: 'Built authentic rapport without premature pitching',
+              improvement: null
+            },
+            {
+              text: `"Hey ${firstName}! Good running into you. Are you usually around this area for work or community stuff?"`,
+              delta: +11,
+              nextStage: 2,
+              prospectReply: `"A bit of both, actually—I’m local and always running from one thing to the next. How about you, what keeps you busy?"`,
+              coachTitle: 'Friendly Conversational Opener',
+              coachExplanation: 'Keeping things light and local builds comfort and opens the door to a natural exchange.',
+              coachTip: 'Ask open-ended questions that uncover everyday priorities.',
+              strength: 'Opened with a natural, approachable question',
+              improvement: null
+            },
+            {
+              text: `"Great meeting you! Actually, you look super sharp—have you ever thought about building a side income stream with ${brandName}? I’m expanding my team right now!"`,
+              delta: -12,
+              nextStage: 1,
+              prospectReply: `"Whoa, hold on—we literally just said hello! I’m really not looking to be recruited while grabbing a drink."`,
+              coachTitle: 'Premature Pitch Triggered Resistance',
+              coachExplanation: 'Pitching a business opportunity before learning anything about the prospect makes the interaction feel transactional.',
+              coachTip: 'Never pitch in the opening turn. Establish rapport and uncover needs first.',
+              strength: null,
+              improvement: 'Avoid pitching your business opportunity before establishing rapport'
+            },
+            {
+              text: `"I’m actually working with some wealthy mentors on a hush-hush e-commerce project that’s retiring people in their 30s. Let me grab your number so I can send a private video."`,
+              delta: -15,
+              nextStage: 1,
+              prospectReply: `"Yeah, sorry—whenever someone talks about 'secret mentors' and refuses to name the company, my guard goes right up. I’m going to take a step back."`,
+              coachTitle: 'Vague Hype Damages Credibility',
+              coachExplanation: 'Secretive "mentor" phrasing and exaggerated claims erode trust immediately.',
+              coachTip: 'Always be authentic, grounded, and transparent about your brand and role.',
+              strength: null,
+              improvement: 'Eliminate vague "secret business" hype in favor of honesty'
+            }
+          ];
+
+          const chosen1 = stage1Options.map((o, idx) => {
+            if (idx === 0 && (usedNormSet.has(normalizeDialogueText(o.text)) || prevShownNormSet.has(normalizeDialogueText(o.text)))) {
+              return { ...o, text: `"Great catching up with you, ${firstName}! What’s been the highlight—or busiest part—of your week so far?"` };
+            }
+            return o;
+          });
+          s.lastShownOptionTexts = chosen1.map((o) => o.text);
+          return chosen1;
+        }
+
+        if (s.stage === 2) {
+          const stage2Options = [
+            {
+              text: `"I partner with ${brandName}—it’s a direct sales and social retail brand focused on ${mainProd.name} (${mainProd.price}), which helps with ${mainProd.desc}. I love that people can simply use the products or optionally share them. Out of curiosity, what matters most to you in your daily routine?"`,
+              delta: +15,
+              nextStage: 3,
+              prospectReply: p.commonObjection,
+              coachTitle: 'Transparent Disclosure & Needs Discovery',
+              coachExplanation: `You named ${brandName} openly, explained the direct sales model clearly without hype, and pivoted back to ${firstName}’s real needs.`,
+              coachTip: 'Transparency disarms skepticism and surfaces genuine objections you can address.',
+              strength: 'Disclosed the direct sales model honestly and focused on prospect needs',
+              improvement: null
+            },
+            {
+              text: `"To be super transparent, I’m an independent partner with ${brandName}. We focus on ${mainProd.name} (${mainProd.price}) and ${secondaryProd.name} (${secondaryProd.price})—no pressure, just practical solutions. Have you ever tried anything in that space before?"`,
+              delta: +12,
+              nextStage: 3,
+              prospectReply: p.uncommonObjection,
+              coachTitle: 'Clear, No-Pressure Brand Introduction',
+              coachExplanation: 'Stating your role plainly and sharing concrete product prices builds credibility.',
+              coachTip: 'Pair clear product facts with a thoughtful question.',
+              strength: 'Shared clear product pricing and an honest role description',
+              improvement: null
+            },
+            {
+              text: `"I’m building a massive residual income empire with ${brandName}! Anyone who gets in early with our ${starterKit.name} (${starterKit.price}) can practically replace their job in a few months."`,
+              delta: -14,
+              nextStage: 2,
+              prospectReply: `"Honestly, income claims like 'replace your job in a few months' sound like classic MLM hype to me. I’m pretty skeptical of pitches like that."`,
+              coachTitle: 'Unrealistic Income Hype Backfired',
+              coachExplanation: 'Exaggerated income promises trigger immediate skepticism and compliance concerns.',
+              coachTip: 'Lead with genuine product value and realistic expectations rather than income hype.',
+              strength: null,
+              improvement: 'Replace exaggerated income claims with realistic product and business value'
+            },
+            {
+              text: `"Oh, I just do a little consulting on the side. Mostly I just love helping people reach their goals! What about you, any fun weekend plans?"`,
+              delta: -6,
+              nextStage: 2,
+              prospectReply: `"Consulting in what, though? Being vague makes it sound like you don’t want to say what it really is."`,
+              coachTitle: 'Dodging the Question Creates Suspicion',
+              coachExplanation: 'Deflecting when asked what you do undermines trust.',
+              coachTip: 'Name your company and role clearly and matter-of-factly.',
+              strength: null,
+              improvement: 'Answer direct questions about your work clearly instead of deflecting'
+            }
+          ];
+
+          const chosen2 = stage2Options.map((o, idx) => {
+            if (idx === 0 && (usedNormSet.has(normalizeDialogueText(o.text)) || prevShownNormSet.has(normalizeDialogueText(o.text)))) {
+              return { ...o, text: `"To keep it straightforward, ${firstName}, I work with ${brandName}—a direct sales brand centered on ${mainProd.name} (${mainProd.price}) for ${mainProd.desc}. What’s most important to you when you look at something new?"` };
+            }
+            return o;
+          });
+          s.lastShownOptionTexts = chosen2.map((o) => o.text);
+          return chosen2;
+        }
+
+        const readyForStage4 = s.trust >= 42 || s.turn >= 3;
+        const stage3Options = [
+          {
+            text: `"That’s a completely fair concern, ${firstName}—honestly, I looked closely at how ${brandName} operates for the same reason. There are zero mandatory inventory loads or forced auto-ships, and real customer satisfaction with ${mainProd.name} (${mainProd.price}) drives the business."`,
+            delta: +15,
+            nextStage: readyForStage4 ? 4 : 3,
+            prospectReply: pickUniqueNonRepeating(
+              readyForStage4
+                ? [
+                    `"That actually makes a lot of sense—I haven’t heard someone break it down that plainly. If someone wanted to check it out without pressure, what would a first step even look like?"`,
+                    `"Fair point. I like that you didn’t get defensive or dodge the question. What does starting look like if someone just wants to test the waters?"`
+                  ]
+                : [p.uncommonObjection, p.commonObjection],
+              s.recentProspectReplies,
+              p.commonObjection
+            ),
+            coachTitle: 'Empathetic Validation & Factual Clarity',
+            coachExplanation: `You validated ${firstName}'s concern without arguing and gave concrete facts about ${brandName}.`,
+            coachTip: readyForStage4
+              ? 'You’ve earned the right to propose a low-pressure next step in Stage 4!'
+              : 'Continue answering concerns directly to advance into Stage 4.',
+            strength: 'Handled direct sales objection with empathy and factual transparency',
+            improvement: null
+          },
+          {
+            text: `"I hear you 100%, ${firstName}. Nobody wants awkward pressure with friends or wasted money. With ${brandName}, we focus on honest product fit—including ${secondaryProd.name} (${secondaryProd.price})—and clear expectations from day one."`,
+            delta: +14,
+            nextStage: readyForStage4 ? 4 : 3,
+            prospectReply: pickUniqueNonRepeating(
+              readyForStage4
+                ? [
+                    `"I can respect a straight answer like that. Suppose I’m curious—how would you keep things low-key?"`,
+                    `"That helps put it in perspective. What would a no-pressure first step look like?"`
+                  ]
+                : [p.commonObjection, p.uncommonObjection],
+              s.recentProspectReplies,
+              p.uncommonObjection
+            ),
+            coachTitle: 'Relationship-Safe Reframe',
+            coachExplanation: 'Addressing social comfort and clear expectations directly reduces perceived risk.',
+            coachTip: 'Keep the tone collaborative and let the prospect decide their pace.',
+            strength: 'Reframed social-pressure fears around genuine customer fit',
+            improvement: null
+          },
+          {
+            text: `"Well, most people who say that just didn’t work hard enough or had a negative mindset. Top earners in ${brandName} make six figures if they just stay coachable!"`,
+            delta: -15,
+            nextStage: 3,
+            prospectReply: `"Dismissing real questions as a 'bad mindset' is a big turnoff for me. Let’s pause there—that doesn’t sit right with me."`,
+            coachTitle: 'Defensive Mindset-Shaming Lost Trust',
+            coachExplanation: 'Blaming a prospect’s mindset when they raise fair questions damages trust immediately.',
+            coachTip: 'Never blame the prospect. Acknowledge their question and answer honestly.',
+            strength: null,
+            improvement: 'Never dismiss valid objections as a "negative mindset"'
+          },
+          {
+            text: `"Don’t even worry about the details right now—once you get plugged into the team, all of that clicks into place automatically!"`,
+            delta: -8,
+            nextStage: 3,
+            prospectReply: `"I’m not comfortable brushing past the details—I’d rather have straight answers before deciding anything."`,
+            coachTitle: 'Gloss-Over Avoided the Core Concern',
+            coachExplanation: 'Skipping over specific questions makes the offer feel opaque.',
+            coachTip: 'Answer questions directly before suggesting any next step.',
+            strength: null,
+            improvement: 'Address specific questions directly instead of brushing them aside'
+          }
+        ];
+
+        const chosen3 = stage3Options.map((o, idx) => {
+          if (idx === 0 && (usedNormSet.has(normalizeDialogueText(o.text)) || prevShownNormSet.has(normalizeDialogueText(o.text)))) {
+            return { ...o, text: `"Totally fair to ask, ${firstName}. With ${brandName}, there’s no forced buying or pressure on friends—${mainProd.name} (${mainProd.price}) stands on its own. How does that sound to you?"` };
+          }
+          return o;
+        });
+        s.lastShownOptionTexts = chosen3.map((o) => o.text);
+        return chosen3;
+      }
+
+      function renderTurnResponseArea() {
+        const s = state.session;
+        document.getElementById('turnCounterBadge').textContent = t('turnLabel', s.turn);
+
+        const noviceContainer = document.getElementById('noviceChoicesContainer');
+        const advContainer = document.getElementById('advancedComposerContainer');
+
+        if (state.mode === 'novice') {
+          document.getElementById('responsePromptHeading').textContent =
+            s.stage === 4 && s.trust >= 80 ? t('promptClosing') : t('promptNext');
+          noviceContainer.style.display = 'flex';
+          advContainer.style.display = 'none';
+          noviceContainer.innerHTML = '';
+
+          const options = generateNoviceOptionsForTurn();
+          const letters = ['A', 'B', 'C', 'D'];
+
+          options.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'choice-card';
+            btn.innerHTML = `
+              <span class="choice-letter">${letters[idx]}</span>
+              <span class="choice-body">${escapeHtml(opt.text)}</span>
+            `;
+            btn.addEventListener('click', () => handleNoviceChoiceSelected(opt));
+            noviceContainer.appendChild(btn);
+          });
+        } else {
+          document.getElementById('responsePromptHeading').textContent =
+            s.stage === 4 && s.trust >= 80 ? t('promptAdvClosing') : t('promptAdvNext');
+          noviceContainer.style.display = 'none';
+          advContainer.style.display = 'flex';
+          const input = document.getElementById('advancedReplyInput');
+          input.value = '';
+          input.disabled = false;
+          const submitBtn = document.getElementById('submitAdvancedReplyBtn');
+          submitBtn.disabled = false;
+          submitBtn.textContent = t('sendReplyBtn');
+        }
+      }
+
+      function handleNoviceChoiceSelected(opt) {
+        const s = state.session;
+        if (!s || state.activeView !== 'arena') return;
+
+        const appliedDelta = clampDelta(opt.delta);
+        s.turn += 1;
+        s.trust = clampTrust(s.trust + appliedDelta);
+
+        if (typeof opt.text === 'string' && opt.text.trim()) {
+          s.usedUserTexts.push(opt.text.trim());
+        }
+
+        if (opt.nextStage && opt.nextStage > s.stage) {
+          s.stage = opt.nextStage;
+        }
+
+        if (opt.strength && !s.strengthsLogged.includes(opt.strength)) {
+          s.strengthsLogged.push(opt.strength);
+        }
+        if (opt.improvement && !s.improvementsLogged.includes(opt.improvement)) {
+          s.improvementsLogged.push(opt.improvement);
+        }
+
+        s.messages.push({
+          sender: 'user',
+          speaker: t('youSpeaker'),
+          text: opt.text,
+          meta: `${state.lang === 'zh' ? '信任度' : 'Trust'} ${appliedDelta >= 0 ? '+' : ''}${appliedDelta}%`
+        });
+
+        s.messages.push({
+          sender: 'prospect',
+          speaker: `${s.prospect.name} (${s.prospect.archetype})`,
+          text: opt.prospectReply,
+          meta: `${t('stagePrefix')} ${s.stage}: ${t('stages')[s.stage]}`
+        });
+
+        updateTrustUI();
+        updateStageTrackerUI();
+        renderDialogueStream();
+
+        showCoachModal({
+          delta: appliedDelta,
+          title: opt.coachTitle,
+          explanation: opt.coachExplanation,
+          tip: opt.coachTip,
+          onContinue: () => {
+            if (s.trust >= 100) {
+              concludeSession('onboarded');
+            } else if (s.trust <= 0) {
+              concludeSession('lost');
+            } else if (opt.completesClosing && s.stage === 4 && s.trust >= 80 && appliedDelta > 0) {
+              concludeSession('closing_complete');
+            } else {
+              renderTurnResponseArea();
+            }
+          }
+        });
+      }
+
+      function showCoachModal({ delta, title, explanation, tip, onContinue }) {
+        const badge = document.getElementById('coachDeltaBadge');
+        badge.textContent = t('trustBadgeText', delta);
+        badge.className = `badge ${delta > 0 ? 'badge-success' : (delta < 0 ? 'badge-danger' : 'badge-warning')}`;
+
+        document.getElementById('coachHeadline').textContent = title;
+        document.getElementById('coachExplanationText').textContent = explanation;
+        document.getElementById('coachTipText').textContent = tip;
+
+        state.pendingCoachCallback = onContinue;
+        openModal('coachModal');
+      }
+
+      async function handleAdvancedReplySubmit() {
+        const s = state.session;
+        if (!s || s.isEvaluating) return;
+
+        const inputEl = document.getElementById('advancedReplyInput');
+        const submitBtn = document.getElementById('submitAdvancedReplyBtn');
+        const userText = inputEl.value.trim();
+
+        if (!userText) {
+          showCustomAlert(t('emptyReplyTitle'), t('emptyReplyMsg'));
+          return;
+        }
+
+        s.isEvaluating = true;
+        inputEl.disabled = true;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<span class="spinner"></span><span>${escapeHtml(t('evaluatingBtn'))}</span>`;
+
+        let evalResult = null;
+        if (state.geminiApiKey && state.geminiApiKey.trim().length > 0) {
+          try {
+            evalResult = await evaluateWithGeminiAPI(userText);
+          } catch (err) {
+            console.warn('Gemini evaluation fallback triggered:', err.message);
+            evalResult = evaluateWithLocalHeuristic(userText, true);
+          }
+        } else {
+          evalResult = evaluateWithLocalHeuristic(userText, false);
+        }
+
+        s.isEvaluating = false;
+        const appliedDelta = clampDelta(evalResult.trustDelta);
+        s.turn += 1;
+        s.trust = clampTrust(s.trust + appliedDelta);
+        s.usedUserTexts.push(userText);
+
+        const proposedStage = Math.max(1, Math.min(4, Number(evalResult.nextStage) || s.stage));
+        if (proposedStage >= s.stage) {
+          s.stage = proposedStage;
+        }
+
+        if (evalResult.strength && !s.strengthsLogged.includes(evalResult.strength)) {
+          s.strengthsLogged.push(evalResult.strength);
+        }
+        if (evalResult.improvement && !s.improvementsLogged.includes(evalResult.improvement)) {
+          s.improvementsLogged.push(evalResult.improvement);
+        }
+
+        s.messages.push({
+          sender: 'user',
+          speaker: t('youSpeaker'),
+          text: userText,
+          meta: `${state.lang === 'zh' ? '信任度' : 'Trust'} ${appliedDelta >= 0 ? '+' : ''}${appliedDelta}%`
+        });
+
+        s.messages.push({
+          sender: 'prospect',
+          speaker: `${s.prospect.name} (${s.prospect.archetype})`,
+          text: evalResult.prospectReply,
+          meta: `${t('stagePrefix')} ${s.stage}: ${t('stages')[s.stage]}`
+        });
+
+        updateTrustUI();
+        updateStageTrackerUI();
+        renderDialogueStream();
+
+        showCoachModal({
+          delta: appliedDelta,
+          title: evalResult.coachTitle,
+          explanation: evalResult.coachCritique,
+          tip: evalResult.coachTip,
+          onContinue: () => {
+            if (s.trust >= 100) {
+              concludeSession('onboarded');
+            } else if (s.trust <= 0) {
+              concludeSession('lost');
+            } else if (evalResult.closingComplete && s.stage === 4 && s.trust >= 80 && appliedDelta > 0) {
+              concludeSession('closing_complete');
+            } else {
+              renderTurnResponseArea();
+            }
+          }
+        });
+      }
+
+      async function evaluateWithGeminiAPI(userText) {
+        const s = state.session;
+        const p = s.prospect;
+        const b = getActiveBrand();
+        const productsSummary = b.products.map((item) => `${item.name} (${item.price}): ${item.desc}`).join('; ');
+        const recentHistory = s.messages.slice(-6).map((m) => `${m.speaker}: ${m.text}`).join('\n');
+        const langInstruction = state.lang === 'zh'
+          ? 'Respond in natural Simplified Chinese (简体中文) for prospectReply, coachTitle, coachCritique, coachTip, strength, and improvement.'
+          : 'Respond in natural English for prospectReply, coachTitle, coachCritique, coachTip, strength, and improvement.';
+
+        const systemPrompt = `You are a Direct Sales & Network Marketing Training Evaluator. ${langInstruction}
+Prospect: ${p.name} (${p.archetype}), Setting: ${p.location}, Background: ${p.background}, Traits: ${p.traits.join(', ')}.
+Common Objection: ${p.commonObjection}
+Uncommon Objection: ${p.uncommonObjection}
+Trainee Brand: ${b.companyName}, Model: ${b.compensationStyle}, Mission: ${b.mission}, Products: ${productsSummary}.
+Current Stage (1-4): ${s.stage} (${t('stages')[s.stage]}), Current Trust: ${s.trust}%, Turn: ${s.turn}.
+
+Evaluate the trainee's latest message on rapport, transparency, objection handling, and non-pushy closing.
+Rules:
+1. trustDelta MUST be an integer between -15 and 15.
+2. Premature pitching in Stage 1 or vague "secret mentor" hype loses trust (-8 to -15).
+3. Genuine curiosity, clear direct sales disclosure, empathetic objection reframing, and low-pressure next steps gain trust (+8 to +15).
+4. Set closingComplete to true ONLY if in Stage 4 with strong rapport and the trainee delivered a natural, mutually agreed closing/follow-up step.
+5. Respond ONLY with valid JSON matching:
+{"prospectReply":"string","trustDelta":number,"nextStage":number,"closingComplete":boolean,"coachTitle":"string","coachCritique":"string","coachTip":"string","strength":"string or null","improvement":"string or null"}`;
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 12000);
+
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiApiKey.trim())}`;
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              contents: [
+                {
+                  role: 'user',
+                  parts: [
+                    {
+                      text: `${systemPrompt}\n\nRecent Dialogue:\n${recentHistory}\n\nTrainee's Latest Message:\n"${userText}"`
+                    }
+                  ]
+                }
+              ],
+              generationConfig: {
+                temperature: 0.7,
+                responseMimeType: 'application/json'
+              }
+            })
+          });
+
+          clearTimeout(timeoutId);
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          const data = await response.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+          const parsed = JSON.parse(cleaned);
+
+          if (!parsed || typeof parsed.prospectReply !== 'string') {
+            throw new Error('Malformed JSON payload');
+          }
+
+          return {
+            prospectReply: parsed.prospectReply,
+            trustDelta: clampDelta(parsed.trustDelta),
+            nextStage: Math.max(s.stage, Math.min(4, Number(parsed.nextStage) || s.stage)),
+            closingComplete: Boolean(parsed.closingComplete),
+            coachTitle: parsed.coachTitle || (state.lang === 'zh' ? 'AI 教练评估' : 'AI Coaching Evaluation'),
+            coachCritique: parsed.coachCritique || (state.lang === 'zh' ? '已从连接感、坦诚度与节奏进行评估。' : 'Evaluated on rapport, clarity, and non-pushy pacing.'),
+            coachTip: parsed.coachTip || (state.lang === 'zh' ? '保持真诚倾听，顺应对方节奏。' : 'Keep listening actively and matching the prospect’s comfort level.'),
+            strength: parsed.strength || null,
+            improvement: parsed.improvement || null
+          };
+        } finally {
+          clearTimeout(timeoutId);
+        }
+      }
+
+      function evaluateWithLocalHeuristic(userText, wasApiFallback) {
+        const s = state.session;
+        const p = s.prospect;
+        const b = getActiveBrand();
+        const lower = userText.toLowerCase();
+        const isZH = state.lang === 'zh';
+        const mainProd = b.products[0] || {
+          name: isZH ? '核心产品' : 'our core product',
+          price: isZH ? '¥268' : '$49'
+        };
+
+        const hasQuestion = userText.includes('?') || userText.includes('？');
+        const mentionsBrand = lower.includes(b.companyName.toLowerCase());
+        const mentionsTransparency = /(direct sales|network marketing|social retail|no pressure|no quota|optional|transparent|honest|fair concern|hear you|makes sense|直销|社交|透明|坦诚|没压力|不强迫|无指标|自愿|理解你|顾虑)/.test(lower);
+        const mentionsHype = /(secret|wealthy mentor|retire|get rich|passive income|six figure|guaranteed|sign up right now|lock in today|神秘|导师|暴富|翻身|保证赚|立刻下单|马上加入)/.test(lower);
+        const mentionsFollowUp = /(send|overview|info|summary|text|email|check in|thursday|week|your own time|when you're ready|no rush|step by step|发你|资料|介绍|微信|邮件|回访|周四|有空|不急|慢慢看)/.test(lower);
+
+        let delta = 4;
+        let nextStage = s.stage;
+        let closingComplete = false;
+        let title = isZH ? '平稳的对话回应' : 'Constructive Conversational Turn';
+        let critique = isZH ? '你保持了礼貌且自然的沟通推进。' : 'You kept the dialogue moving forward politely.';
+        let tip = isZH ? '结合真诚提问与坦诚、无压的说明，信任度会提升更快。' : 'Combine open-ended questions with transparent, low-pressure clarity.';
+        let strength = null;
+        let improvement = null;
+        let reply = '';
+
+        if (mentionsHype) {
+          delta = -13;
+          title = isZH ? '夸大或催促话术降低了信任度' : 'Hype or Pressure Reduced Prospect Trust';
+          critique = isZH
+            ? '带有“神秘/翻身/立刻定下”色彩的表达容易让对方立刻产生防备。'
+            : 'Phrases sounding like income hype, secrecy, or urgency pressure trigger immediate resistance.';
+          tip = isZH
+            ? '用真实体验、坦诚说明与无压选择代替夸张话术。'
+            : 'Lead with genuine curiosity, clear company disclosure, and zero-pressure choices.';
+          improvement = isZH ? '避免夸张收益或催促话术，保持坦诚务实' : 'Avoid hype or urgency pressure; stay transparent and grounded';
+          reply = isZH
+            ? '“说实话，一听有点夸张或催着做决定的话，我心里就会立刻警觉起来，咱们先缓一缓。”'
+            : `"Honestly, anything that sounds like hype or pressure makes me put my guard up immediately. Let’s take a step back."`;
+        } else if (s.stage === 1) {
+          if (hasQuestion && !mentionsBrand) {
+            delta = +14;
+            nextStage = 2;
+            title = isZH ? '自然真诚的初次破冰' : 'Great First-Contact Rapport';
+            critique = isZH
+              ? '你在没有急着推销的情况下用自然提问开启了交流，氛围很好。'
+              : 'You focused on connecting naturally with an open question before pitching your business.';
+            tip = isZH
+              ? '对方放松下来后，下一步可以坦诚介绍品牌与合作模式。'
+              : 'Now that curiosity is sparked, disclose your brand and role transparently.';
+            strength = isZH ? '以真诚好奇的方式建立初次破冰连接' : 'Built warm first-contact rapport with genuine curiosity';
+            reply = pickUniqueNonRepeating(
+              isZH
+                ? ['“谢谢关心！最近确实挺忙的，能这样随便聊聊挺舒服。你平时主要做什么工作？”', '“这周挺充实的，刚好歇会儿。你平时都在忙些什么？”']
+                : ['"Thanks for asking! Things have been busy, so I appreciate a normal conversation. What kind of work do you do?"', '"It’s been a full week for sure! Always nice chatting with friendly folks here. What keeps you busy?"'],
+              s.recentProspectReplies,
+              isZH ? '“谢谢关心！你平时主要做什么工作？”' : '"Thanks for asking! What kind of work do you do?"'
+            );
+          } else if (mentionsBrand) {
+            delta = -7;
+            title = isZH ? '第一轮提及品牌略显仓促' : 'Slightly Early Brand Pitch';
+            critique = isZH
+              ? '刚打招呼就提到品牌名称，容易让人觉得有推销意图。'
+              : 'Bringing up your company on the very first turn before building rapport feels abrupt.';
+            tip = isZH
+              ? '先聊一两句轻松的生活话题，再自然引出自己的品牌。'
+              : 'Warm up the conversation first, then share what you do naturally.';
+            improvement = isZH ? '先建立一轮自然交流，再引出品牌介绍' : 'Build rapport for a turn before introducing your company';
+            reply = isZH ? '“哦，我们才刚认识，我还以为只是随便聊聊天呢。”' : '"Oh, okay—we just met, so I wasn’t expecting a business introduction right off the bat!"';
+          } else {
+            delta = +8;
+            nextStage = 2;
+            title = isZH ? '友好的开场回应' : 'Friendly Opening';
+            critique = isZH
+              ? '语气很友善；如果再加一个轻松的问题，更容易延续互动。'
+              : 'Polite opening response; asking an open question helps uncover the prospect’s needs.';
+            tip = isZH ? '早期回合结尾留一个轻松的小问题效果更好。' : 'End early turns with an easy, low-pressure question.';
+            reply = isZH ? '“很高兴认识你！你平时一般都在忙些什么？”' : '"Nice chatting with you too! So what do you do around here?"';
+          }
+        } else if (s.stage === 2) {
+          if (mentionsBrand || mentionsTransparency) {
+            delta = +14;
+            nextStage = 3;
+            title = isZH ? '坦诚清晰的模式与品牌说明' : 'Transparent Brand & Model Disclosure';
+            critique = isZH
+              ? '你坦诚说明了合作模式与品牌定位，没有遮掩，方便对方说出真实想法。'
+              : 'You explained your brand clearly without dodging or exaggerating, inviting an honest discussion.';
+            tip = isZH
+              ? '面对对方的顾虑，先理解再结合真实情况解答。'
+              : 'Address any direct sales skepticism with empathy and concrete facts.';
+            strength = isZH ? '坦诚说明品牌与合作模式' : 'Disclosed brand and direct sales model transparently';
+            reply = p.commonObjection;
+          } else {
+            delta = +5;
+            nextStage = 3;
+            title = isZH ? '沟通态度不错，可更直白说明' : 'Helpful Context, Needs Clearer Disclosure';
+            critique = isZH
+              ? '整体挺客气，但如果能更清楚地说出品牌与产品，可信度会更高。'
+              : 'Good conversational tone, though naming your brand and direct sales model clearly builds deeper trust.';
+            tip = isZH
+              ? `可以直接说出 ${b.companyName} 的名称与合作方式。`
+              : `Explicitly name ${b.companyName} and explain how customers or partners engage.`;
+            improvement = isZH ? '在介绍时更清晰地说明品牌与定位' : 'Name your company and role directly when explaining what you do';
+            reply = p.uncommonObjection;
+          }
+        } else if (s.stage === 3) {
+          if (mentionsTransparency || hasQuestion) {
+            delta = +14;
+            nextStage = 4;
+            title = isZH ? '有共情与事实的异议处理' : 'Empathetic Objection Reframing';
+            critique = isZH
+              ? '你没有急着反驳，而是顺着对方的顾虑给出了客观、低压力的解释。'
+              : 'You validated the prospect’s perspective calmly and answered with clear, low-pressure facts.';
+            tip = isZH
+              ? '进入第四阶段后，可以提出一个轻松、无压力的下一步了解方式。'
+              : 'Move into Stage 4 by offering a simple, opt-in next step.';
+            strength = isZH ? '以共情和客观事实化解了潜在客户顾虑' : 'Reframed objections with empathy and factual clarity';
+            reply = pickUniqueNonRepeating(
+              isZH
+                ? [
+                    `“这样说确实挺清楚的，没有硬推的感觉。如果只是想轻松了解一下 ${mainProd.name}（${mainProd.price}），一般怎么看比较合适？”`,
+                    '“听起来没有强制要求这点挺实在的。如果先看一眼资料，大概是什么形式？”'
+                  ]
+                : [
+                    `"That actually makes a lot of sense—I haven’t heard someone break it down that plainly. If someone wanted to check it out without pressure, what would a first step even look like?"`,
+                    `"Fair point. I like that you didn’t get defensive or dodge the question. What does starting look like if someone just wants to test the waters?"`
+                  ],
+              s.recentProspectReplies,
+              isZH ? '“这样说挺清楚的，如果先了解一下一般怎么开始？”' : '"That makes sense—what would a low-pressure first step look like?"'
+            );
+          } else {
+            delta = +6;
+            nextStage = 4;
+            title = isZH ? '沉稳回应顾虑' : 'Measured Response to Concern';
+            critique = isZH
+              ? '语气沉稳；若先肯定对方的疑问再说明细节，效果会更好。'
+              : 'You stayed calm, though directly validating their concern before explaining product details boosts trust even more.';
+            tip = isZH ? '先说“理解你这个想法”，再给出具体说明。' : 'Acknowledge the concern first ("That’s a completely fair question...") before explaining.';
+            reply = isZH ? '“好，谢谢你说明。那如果先轻松看看，大概是什么方式？”' : '"Okay, I appreciate you explaining that. What would a simple, low-pressure next step look like?"';
+          }
+        } else {
+          if (mentionsFollowUp || mentionsTransparency) {
+            delta = +14;
+            nextStage = 4;
+            closingComplete = s.trust + 14 >= 80;
+            title = isZH ? '清晰无压的收口邀约' : 'Clean, Low-Pressure Onboarding Invite';
+            critique = isZH
+              ? '你给出了尊重对方时间与节奏的跟进方式，收口自然顺畅。'
+              : 'You offered a clear, pressure-free next step that respects the prospect’s autonomy and schedule.';
+            tip = isZH
+              ? '把自主权交给对方并按约定轻松跟进，最容易建立长期信任。'
+              : 'Consistent, permission-based follow-up turns warm conversations into lasting customers and partners.';
+            strength = isZH ? '给出了自然、无压的后续跟进约定' : 'Delivered a clear, permission-based closing step';
+            reply = pickUniqueNonRepeating(
+              isZH
+                ? [
+                    `“你这种不催不推的方式挺让人舒服的，把 ${mainProd.name}（${mainProd.price}）的简介发我，我抽空看看！”`,
+                    '“这样安排挺好的，资料发我，这周晚些时候我看完再跟你聊。”'
+                  ]
+                : [
+                    `"I really like how zero-pressure you’re keeping this. Sending over the overview of ${mainProd.name} (${mainProd.price}) so I can look it over on my own time sounds great!"`,
+                    `"That works really well for me—send over the details and let’s check in later this week once I’ve had a chance to read through it."`
+                  ],
+              s.recentProspectReplies,
+              isZH ? `“把 ${mainProd.name}（${mainProd.price}）的简介发我，我抽空看看！”` : `"Send over the overview on ${mainProd.name}—that works great for me!"`
+            );
+          } else {
+            delta = +8;
+            nextStage = 4;
+            title = isZH ? '收口节奏正向' : 'Positive Closing Momentum';
+            critique = isZH
+              ? '互动不错；若明确提出发一份简短资料或征询对方偏好渠道，收口会更完整。'
+              : 'Good rapport; specifying a concrete, opt-in next step (like sending a short product summary) seals the close cleanly.';
+            tip = isZH ? '明确提出“发一份简短说明，什么时候看都行”。' : 'Offer a specific, low-friction resource and ask how they prefer to receive it.';
+            reply = isZH ? `“行，你要是愿意把 ${mainProd.name}（${mainProd.price}）的简单说明发我，我这边会看。”` : `"Sounds good—if you want to send over a quick summary on ${mainProd.name} (${mainProd.price}), I’m happy to take a look."`;
+          }
+        }
+
+        if (wasApiFallback) {
+          critique += isZH ? '（已自动切换至内置本地评估器完成本次评估。）' : ' (Evaluated via built-in local coaching engine.)';
+        }
+
+        return {
+          prospectReply: reply,
+          trustDelta: delta,
+          nextStage,
+          closingComplete,
+          coachTitle: title,
+          coachCritique: critique,
+          coachTip: tip,
+          strength,
+          improvement
+        };
+      }
+
+      function concludeSession(reason) {
+        stopSessionTimer();
+        const s = state.session;
+        if (!s) return;
+
+        const isZH = state.lang === 'zh';
+        const finalTrust = clampTrust(s.trust);
+        const elapsedFormatted = formatSeconds(s.secondsElapsed);
+        const brandName = getActiveBrand().companyName;
+
+        let outcomeType = 'ended_early';
+        let outcomeLabel = isZH ? '对话已结束' : 'Session Concluded';
+        let badgeClass = 'badge-warning';
+        let summaryLine = isZH
+          ? `本局共进行 ${Math.max(1, s.turn - 1)} 轮对话，最终信任度为 ${finalTrust}%。`
+          : `You concluded the conversation at ${finalTrust}% trust after ${Math.max(1, s.turn - 1)} turn(s).`;
+
+        if (reason === 'onboarded' || finalTrust >= 100) {
+          outcomeType = 'onboarded';
+          outcomeLabel = isZH ? '达成高度信任 • 100%' : 'Onboarded • 100% Trust';
+          badgeClass = 'badge-success';
+          summaryLine = isZH
+            ? `表现非常出色！你通过真诚破冰、坦诚说明与无压收口，将 ${s.prospect.name} 的信任度提升至 ${finalTrust}%。`
+            : `Outstanding work! You earned ${s.prospect.name}'s full trust (${finalTrust}%) through authentic rapport, honest disclosure, and a pressure-free close.`;
+        } else if (reason === 'closing_complete') {
+          outcomeType = 'onboarded';
+          outcomeLabel = isZH ? `自然收口完成 • ${finalTrust}%` : `Closing Complete • ${finalTrust}% Trust`;
+          badgeClass = 'badge-success';
+          summaryLine = isZH
+            ? `收口顺畅完成！${s.prospect.name} 认可了你低压力的后续安排，本次已获信任度 ${finalTrust}% 作为最终得分记录。`
+            : `Natural close achieved! ${s.prospect.name} agreed to your low-pressure follow-up step with ${finalTrust}% earned trust—recorded as your final score.`;
+        } else if (reason === 'lost' || finalTrust <= 0) {
+          outcomeType = 'lost';
+          outcomeLabel = isZH ? '信任流失 • 0%' : 'Prospect Lost • 0% Trust';
+          badgeClass = 'badge-danger';
+          summaryLine = isZH
+            ? `信任度降至 0%，${s.prospect.name} 终止了继续沟通。可参考下方建议调整沟通节奏与坦诚度。`
+            : `${s.prospect.name} stepped back after trust dropped to 0%. Review the coaching notes below to refine your pacing and transparency.`;
+        } else if (reason === 'timeout') {
+          outcomeType = finalTrust >= 80 ? 'onboarded' : 'timeout';
+          outcomeLabel = finalTrust >= 80
+            ? (isZH ? `时间到 • 优秀收尾 (${finalTrust}%)` : `Time Up • Strong Finish (${finalTrust}%)`)
+            : (isZH ? `时间到 • ${finalTrust}%` : `Time Expired • ${finalTrust}% Trust`);
+          badgeClass = finalTrust >= 80 ? 'badge-success' : 'badge-warning';
+          summaryLine = isZH
+            ? `30:00 计时结束，本局共进行 ${Math.max(1, s.turn - 1)} 轮，最终信任度为 ${finalTrust}%。`
+            : `The 30:00 timer expired with ${finalTrust}% trust built across ${Math.max(1, s.turn - 1)} turns.`;
+        } else if (finalTrust >= 80 && s.stage === 4) {
+          outcomeType = 'onboarded';
+          outcomeLabel = isZH ? `收口完成 • ${finalTrust}%` : `Closing Complete • ${finalTrust}% Trust`;
+          badgeClass = 'badge-success';
+          summaryLine = isZH
+            ? `你在第四阶段完成了自然收口，本次已获信任度 ${finalTrust}% 作为最终得分记录。`
+            : `You wrapped up the Stage 4 closing cleanly with ${finalTrust}% trust earned.`;
+        }
+
+        const strengths = s.strengthsLogged.length > 0 ? s.strengthsLogged : [t('defaultStrength')];
+        const improvements = s.improvementsLogged.length > 0 ? s.improvementsLogged : [t('defaultImprovement')];
+
+        const outcomeBadge = document.getElementById('resultOutcomeBadge');
+        outcomeBadge.className = `results-outcome ${badgeClass}`;
+        outcomeBadge.textContent = outcomeLabel;
+
+        document.getElementById('resultModeTag').textContent =
+          state.mode === 'advanced' ? t('modeAdvancedLabel') : t('modeNoviceLabel');
+        document.getElementById('resultFinalTrust').textContent = `${finalTrust}%`;
+        document.getElementById('resultSummaryLine').textContent = summaryLine;
+
+        document.getElementById('resStatTrust').textContent = `${finalTrust}%`;
+        document.getElementById('resStatTurns').textContent = String(Math.max(1, s.turn - 1));
+        document.getElementById('resStatTime').textContent = elapsedFormatted;
+        document.getElementById('resStatStage').textContent = `${s.stage} / 4`;
+
+        const strList = document.getElementById('resultStrengthsList');
+        strList.innerHTML = '';
+        strengths.forEach((item) => {
+          const li = document.createElement('li');
+          li.textContent = item;
+          strList.appendChild(li);
+        });
+
+        const impList = document.getElementById('resultImprovementsList');
+        impList.innerHTML = '';
+        improvements.forEach((item) => {
+          const li = document.createElement('li');
+          li.textContent = item;
+          impList.appendChild(li);
+        });
+
+        const record = {
+          id: Date.now(),
+          dateStr: new Date().toLocaleString(isZH ? 'zh-CN' : undefined, { dateStyle: 'medium', timeStyle: 'short' }),
+          companyName: brandName,
+          prospectName: s.prospect.name,
+          archetype: s.prospect.archetype,
+          modeLabel: state.mode === 'advanced' ? t('modeHistAdvanced') : t('modeHistNovice'),
+          finalTrust,
+          turns: Math.max(1, s.turn - 1),
+          elapsedFormatted,
+          stageReached: s.stage,
+          outcomeType,
+          outcomeLabel
+        };
+        state.history.push(record);
+        saveHistoryToStorage();
+
+        switchView('results');
+      }
+
+      function bindEvents() {
+        document.getElementById('languageSelect').addEventListener('change', (e) => {
+          state.lang = e.target.value === 'zh' ? 'zh' : 'en';
+          saveLanguageToStorage();
+          applyLanguageToStaticUI();
+          renderBrandForm();
+          updateStatsAndHistoryBadges();
+          if (state.activeView === 'arena' && state.session) {
+            renderArenaInitial();
+          }
+        });
+
+        document.getElementById('navSetupBtn').addEventListener('click', () => {
+          if (state.activeView === 'arena') {
+            showCustomAlert(
+              t('leaveSessionTitle'),
+              t('leaveSessionMsg'),
+              {
+                confirmText: t('leaveSessionConfirm'),
+                confirmClass: 'btn btn-danger-outline btn-sm',
+                onConfirm: () => {
+                  stopSessionTimer();
+                  switchView('setup');
+                }
+              }
+            );
+          } else {
+            switchView('setup');
+          }
+        });
+
+        document.getElementById('navHistoryBtn').addEventListener('click', () => {
+          renderHistoryModal();
+          openModal('historyModal');
+        });
+
+        document.getElementById('openHistoryInlineBtn').addEventListener('click', () => {
+          renderHistoryModal();
+          openModal('historyModal');
+        });
+
+        document.getElementById('closeHistoryModalBtn').addEventListener('click', () => closeModal('historyModal'));
+        document.getElementById('closeHistoryFooterBtn').addEventListener('click', () => closeModal('historyModal'));
+
+        document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+          showCustomAlert(
+            t('clearHistTitle'),
+            t('clearHistMsg'),
+            {
+              confirmText: t('clearHistConfirm'),
+              confirmClass: 'btn btn-danger-outline btn-sm',
+              onConfirm: () => {
+                state.history = [];
+                saveHistoryToStorage();
+                renderHistoryModal();
+              }
+            }
+          );
+        });
+
+        document.getElementById('navKeyBtn').addEventListener('click', () => {
+          document.getElementById('apiKeyInput').value = state.geminiApiKey || '';
+          openModal('keyModal');
+        });
+
+        document.getElementById('bannerConfigureKeyBtn').addEventListener('click', () => {
+          document.getElementById('apiKeyInput').value = state.geminiApiKey || '';
+          openModal('keyModal');
+        });
+
+        document.getElementById('closeKeyModalBtn').addEventListener('click', () => closeModal('keyModal'));
+
+        document.getElementById('saveKeyBtn').addEventListener('click', () => {
+          const val = document.getElementById('apiKeyInput').value;
+          saveApiKeyToStorage(val);
+          closeModal('keyModal');
+        });
+
+        document.getElementById('clearKeyBtn').addEventListener('click', () => {
+          document.getElementById('apiKeyInput').value = '';
+          saveApiKeyToStorage('');
+        });
+
+        document.getElementById('closeAlertModalBtn').addEventListener('click', () => closeModal('alertModal'));
+
+        document.getElementById('loadPresetBtn').addEventListener('click', () => {
+          const key = document.getElementById('presetSelect').value;
+          const presetDict = BRAND_PRESETS[state.lang] || BRAND_PRESETS.en;
+          if (presetDict[key]) {
+            state.brandByLang[state.lang] = JSON.parse(JSON.stringify(presetDict[key]));
+            saveBrandToStorage();
+            renderBrandForm();
+          }
+        });
+
+        document.getElementById('companyNameInput').addEventListener('input', syncBrandFromInputs);
+        document.getElementById('compensationStyleInput').addEventListener('input', syncBrandFromInputs);
+        document.getElementById('missionInput').addEventListener('input', syncBrandFromInputs);
+
+        document.getElementById('addProductBtn').addEventListener('click', () => {
+          const defaultPrice = state.lang === 'zh' ? '¥299' : '$59';
+          getActiveBrand().products.push({ name: '', price: defaultPrice, desc: '' });
+          saveBrandToStorage();
+          renderBrandForm();
+        });
+
+        document.getElementById('modeNoviceCard').addEventListener('click', () => setTrainingMode('novice'));
+        document.getElementById('modeAdvancedCard').addEventListener('click', () => setTrainingMode('advanced'));
+
+        document.getElementById('startSimulationBtn').addEventListener('click', startSimulation);
+
+        document.getElementById('coachContinueBtn').addEventListener('click', () => {
+          closeModal('coachModal');
+          if (typeof state.pendingCoachCallback === 'function') {
+            const cb = state.pendingCoachCallback;
+            state.pendingCoachCallback = null;
+            cb();
+          }
+        });
+
+        document.getElementById('submitAdvancedReplyBtn').addEventListener('click', handleAdvancedReplySubmit);
+
+        document.getElementById('completeClosingEarlyBtn').addEventListener('click', () => {
+          concludeSession('closing_complete');
+        });
+
+        document.getElementById('bannerCompleteClosingBtn').addEventListener('click', () => {
+          concludeSession('closing_complete');
+        });
+
+        document.getElementById('endInteractionBtn').addEventListener('click', () => {
+          showCustomAlert(
+            t('endEarlyTitle'),
+            t('endEarlyMsg'),
+            {
+              confirmText: t('endEarlyConfirm'),
+              confirmClass: 'btn btn-primary btn-sm',
+              onConfirm: () => concludeSession('ended_early')
+            }
+          );
+        });
+
+        document.getElementById('playAgainSameBrandBtn').addEventListener('click', startSimulation);
+        document.getElementById('backToSetupBtn').addEventListener('click', () => switchView('setup'));
+      }
+
+      function init() {
+        loadPersistedState();
+        applyLanguageToStaticUI();
+        renderBrandForm();
+        updateStatsAndHistoryBadges();
+        bindEvents();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
